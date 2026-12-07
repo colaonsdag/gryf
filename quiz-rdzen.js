@@ -110,11 +110,35 @@ export function listaDoPowtorki(odpowiedzi, dane) {
   return nazwy;
 }
 
-// Zwraca nowy obiekt z największym wynikiem dla quizu i poziomu.
-export function zaktualizujNajlepszy(wyniki, rodzaj, poziom, wynik) {
-  const klucz = `${rodzaj}.${poziom}`;
+// Czas na jedną odpowiedź, w sekundach.
+export const LIMITY_CZASU = [20, 10, 5];
+
+export function sprawdzLimit(x) {
+  return LIMITY_CZASU.includes(x) ? x : 10;
+}
+
+// Ile milisekund zostało. Czas płynie tylko wtedy, gdy widać pytanie.
+export function odlicz(zostalo, uplynelo, widoczne) {
+  return widoczne ? Math.max(0, zostalo - Math.min(250, uplynelo)) : zostalo;
+}
+
+function poprawnyWynik(w) {
+  return Boolean(w) && Number.isFinite(w.wynik) && Number.isFinite(w.czas);
+}
+
+export function kluczWyniku(rodzaj, poziom, limit) {
+  return `${rodzaj}.${poziom}.${limit}`;
+}
+
+export function opisWyniku(w) {
+  return poprawnyWynik(w) ? `${w.wynik} z ${DLUGOSC_RUNDY}, ${Math.round(w.czas)} s` : "";
+}
+
+// nowy = {wynik, czas}: punkty i łączny czas odpowiedzi w sekundach. Zwraca nowy obiekt z lepszym z dwóch wyników.
+export function zaktualizujNajlepszy(wyniki, rodzaj, poziom, limit, nowy) {
+  const klucz = kluczWyniku(rodzaj, poziom, limit);
   const kopia = { ...(wyniki || {}) };
-  const stary = Number.isFinite(kopia[klucz]) ? kopia[klucz] : -1;
-  kopia[klucz] = Math.max(stary, wynik);
+  const stary = kopia[klucz];
+  if (!poprawnyWynik(stary) || nowy.wynik > stary.wynik || (nowy.wynik === stary.wynik && nowy.czas < stary.czas)) kopia[klucz] = nowy;
   return kopia;
 }

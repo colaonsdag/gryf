@@ -2,11 +2,13 @@
 
 import { szarpnietaStruna } from "./struna.js";
 import { czestotliwoscMidi } from "./stroik-rdzen.js";
+import { klikniecie, LIMIT_CISZY_MS } from "./metronom-rdzen.js";
 
 export const DLUGOSC_DZWIEKU = 2;
 const LIMIT_WZNOWIENIA_MS = 1000;
 
 let kontekstAudio = null;
+let sesjaUstawiona = false;
 let pamiec = new Map();
 const aktywne = new Set();
 
@@ -26,12 +28,33 @@ export function nowyKontekst(opcje) {
 
 export function kontekst() {
   if (!kontekstAudio || kontekstAudio.state === "closed") {
-    const pierwszy = kontekstAudio === null;
     kontekstAudio = nowyKontekst({ latencyHint: "interactive" });
     pamiec = new Map();
-    if (pierwszy) ustawSesje("playback");
+    if (!sesjaUstawiona) ustawSesje("playback");
+    sesjaUstawiona = true;
   }
   return kontekstAudio;
+}
+
+// Porzuca kontekst, który nie chce ruszyć. Następne dotknięcie utworzy nowy.
+export function odNowa(stary = kontekstAudio) {
+  if (!stary || stary !== kontekstAudio) return;
+  kontekstAudio = null;
+  pamiec = new Map();
+  aktywne.clear();
+  stary.onstatechange = null;
+  try {
+    stary.close().catch(() => {});
+  } catch {
+    // już zamknięty
+  }
+}
+
+// Do wołania prosto z dotknięcia: prosi o dźwięk i nie czeka na odpowiedź, bo na iPhonie może nie przyjść.
+export function obudz() {
+  const c = kontekst();
+  if (c.state !== "running") c.resume().catch(() => {});
+  return c;
 }
 
 // Wznawia kontekst w każdym stanie innym niż „running” (też „interrupted” po rozmowie).
@@ -79,8 +102,11 @@ function bufor(c, midi, a4) {
 
 // kiedy: czas w sekundach zegara kontekstu (0 = od razu). Zwraca czas trwania dźwięku.
 export function zagrajDzwiek(midi, a4 = 440, kiedy = 0) {
-  const c = kontekst();
-  if (c.state !== "running") c.resume().catch(() => {});
+  const c = obudz();
+  const zegar = c.currentTime;
+  setTimeout(() => {
+    if (!document.hidden && c.currentTime === zegar) odNowa(c); // zegar stoi, choć dźwięk miał zagrać
+  }, LIMIT_CISZY_MS);
   const zrodlo = c.createBufferSource();
   zrodlo.buffer = bufor(c, midi, a4);
   zrodlo.connect(c.destination);
@@ -102,26 +128,30 @@ export function ucisz() {
 }
 
 const KLIKNIECIA = {
-  akcent: { hz: 1600, glosnosc: 0.9 },
-  mocne: { hz: 1100, glosnosc: 0.6 },
-  ciche: { hz: 850, glosnosc: 0.18 },
+  akcent: { hz: 1600, glosnosc: 1 },
+  mocne: { hz: 1100, glosnosc: 0.8 },
+  ciche: { hz: 850, glosnosc: 0.35 },
 };
 
-// Krótki dźwięk metronomu w podanym czasie zegara kontekstu. Zwraca generator, żeby dało się go zatrzymać.
+function buforKlikniecia(c, rodzaj) {
+  const klucz = `klik|${rodzaj}|${c.sampleRate}`;
+  let b = pamiec.get(klucz);
+  if (!b) {
+    const { hz, glosnosc } = KLIKNIECIA[rodzaj];
+    const probki = klikniecie(hz, glosnosc, c.sampleRate);
+    b = c.createBuffer(1, probki.length, c.sampleRate);
+    b.copyToChannel(probki, 0);
+    pamiec.set(klucz, b);
+  }
+  return b;
+}
+
+// Dźwięk metronomu w podanym czasie zegara kontekstu. Zwraca źródło, żeby dało się je zatrzymać.
 export function kliknij(kiedy, rodzaj) {
   const c = kontekst();
-  const ustawienia = KLIKNIECIA[rodzaj] || KLIKNIECIA.mocne;
-  const start = Math.max(kiedy, c.currentTime);
-  const gen = c.createOscillator();
-  const glosnosc = c.createGain();
-  gen.type = "sine";
-  gen.frequency.value = ustawienia.hz;
-  glosnosc.gain.setValueAtTime(0.0001, start);
-  glosnosc.gain.linearRampToValueAtTime(ustawienia.glosnosc, start + 0.002);
-  glosnosc.gain.exponentialRampToValueAtTime(0.0001, start + 0.06);
-  gen.connect(glosnosc);
-  glosnosc.connect(c.destination);
-  gen.start(start);
-  gen.stop(start + 0.08);
-  return gen;
+  const zrodlo = c.createBufferSource();
+  zrodlo.buffer = buforKlikniecia(c, KLIKNIECIA[rodzaj] ? rodzaj : "mocne");
+  zrodlo.connect(c.destination);
+  zrodlo.start(Math.max(kiedy, c.currentTime));
+  return zrodlo;
 }

@@ -1,5 +1,5 @@
 // Wygenerowane przez app.publikuj. Nie edytuj.
-const SKROT = "c3ab39b603944138";
+const SKROT = "90ea9e9e477b057d";
 const PLIKI = ["app.js", "audio.js", "dom.js", "dzwieki.json", "ekran.js", "gryf.js", "ikony/ikona-180.png", "ikony/ikona-192.png", "ikony/ikona-512.png", "index.html", "manifest.webmanifest", "metronom-rdzen.js", "metronom-worker.js", "metronom.js", "pamiec.js", "pieciolinia-rdzen.js", "pieciolinia.js", "poznaj.js", "quiz-rdzen.js", "quizy.js", "stroik-rdzen.js", "stroik.js", "struna.js", "style.css", "sw-rdzen.js", "telefon-rdzen.js", "telefon.js", "wysokosc.js", "znaki.js"];
 
 // Rachunki service workera bez przeglądarki: nazwy pamięci i wybór źródła odpowiedzi.

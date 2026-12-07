@@ -29,6 +29,8 @@ export function zbudujMetronom() {
   let stuki = [];
   let kolka = [];
   let biezace = -1;
+  let zegar = 0; // ostatni odczyt zegara dźwięku
+  let zegarOd = 0; // kiedy (ms) zegar ostatnio się ruszył
 
   const znacznik = document.querySelector("#zakl-metronom .gra");
 
@@ -87,14 +89,22 @@ export function zbudujMetronom() {
       stop();
       return;
     }
+    if (c.currentTime !== zegar || document.hidden) {
+      zegar = c.currentTime;
+      zegarOd = performance.now();
+    }
     const decyzja = decyzjaPoPrzerwie({
       gra,
       stanKontekstu: c.state,
       czasNastepnego: stan.czas,
       teraz: c.currentTime,
+      ciszaMs: performance.now() - zegarOd,
     });
     if (decyzja.akcja === "stop") {
+      const stan = c.state;
       stop();
+      audio.odNowa(c);
+      $("metronom-komunikat").textContent = `Dźwięk się nie włączył. Stuknij Start jeszcze raz. (kod: ${stan})`;
       return;
     }
     if (decyzja.akcja !== "graj") return;
@@ -104,6 +114,10 @@ export function zbudujMetronom() {
       kolejka = [];
       planowane = [];
     }
+    uloz(c);
+  }
+
+  function uloz(c) {
     const wynik = ulozUderzenia(stan, ust, c.currentTime + WYPRZEDZENIE);
     stan = wynik.stan;
     for (const z of wynik.zdarzenia) {
@@ -125,29 +139,26 @@ export function zbudujMetronom() {
     requestAnimationFrame(petla);
   }
 
-  async function start() {
+  // Wszystko dzieje się od razu w dotknięciu. Pierwsze uderzenie czeka ułożone i zabrzmi,
+  // gdy tylko telefon włączy dźwięk; nie czekamy na obietnicę z resume().
+  function start() {
     if (gra) return;
     gra = true;
-    odswiez();
-    const c = await audio.wznow();
-    if (!gra) return;
-    if (c.state !== "running") {
-      // cicho: nie pokazujemy „Stop”
-      gra = false;
-      odswiez();
-      ekran.zwolnij("metronom");
-      return;
-    }
+    $("metronom-komunikat").textContent = "";
+    const c = audio.obudz();
     ctxStartu = c;
-    c.onstatechange = sprawdz;
-    ekran.trzymaj("metronom");
+    c.onstatechange = tick;
+    zegar = c.currentTime;
+    zegarOd = performance.now();
     stan = { czas: c.currentTime + 0.08, uderzenie: 0, czesc: 0 };
     kolejka = [];
+    uloz(c);
+    ekran.trzymaj("metronom");
     if (!worker) worker = new Worker("metronom-worker.js");
     worker.onmessage = tick;
     worker.postMessage({ komenda: "start", interwal: INTERWAL });
-    tick();
     requestAnimationFrame(petla);
+    odswiez();
   }
 
   function stop() {
@@ -168,17 +179,13 @@ export function zbudujMetronom() {
     odswiez();
   }
 
-  // Po zmianie stanu kontekstu i po powrocie do aplikacji: gramy równo dalej albo stajemy.
-  async function sprawdz() {
-    if (!gra) return;
-    if (audio.kontekst().state !== "running") await audio.wznow();
-    if (!gra || !stan) return;
-    tick();
+  // Po powrocie do aplikacji czas czekania na dźwięk liczy się od nowa: gramy równo dalej albo stajemy.
+  function wrocil() {
+    zegarOd = performance.now();
+    if (gra && !document.hidden) audio.obudz();
   }
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) sprawdz();
-  });
-  window.addEventListener("pageshow", sprawdz);
+  document.addEventListener("visibilitychange", wrocil);
+  window.addEventListener("pageshow", wrocil);
 
   function przelacz() {
     if (gra) stop();

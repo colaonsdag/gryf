@@ -68,14 +68,36 @@ export function ulozUderzenia(stan, ustawienia, doCzasu) {
 export const ZALEGLOSC = 0.1; // sekundy spóźnienia, od których uderzenia się nie nadrabia
 export const PRZESUNIECIE = 0.05; // sekundy: o tyle po „teraz” wznawiamy równą grę
 
-// Co zrobić z metronomem po przerwie (np. po odblokowaniu telefonu).
-// Zwraca {akcja: "nic" | "graj" | "stop", czas, pominieto}.
+export const LIMIT_CISZY_MS = 3000; // tak długo czekamy, aż telefon włączy dźwięk
+
+// Co zrobić z metronomem w każdej chwili: także zaraz po starcie i po odblokowaniu telefonu.
+// ciszaMs: od ilu milisekund zegar dźwięku stoi. iPhone włącza dźwięk z opóźnieniem, a czasem mówi „running”,
+// choć zegar stoi, więc liczy się zegar, a nie sama nazwa stanu.
+// Zwraca {akcja: "nic" | "czekaj" | "graj" | "stop", czas, pominieto}.
 // „graj” z pominieto = true: zaległy czas pomijamy, kolejkę uderzeń czyścimy, gramy od czasu `czas`.
-export function decyzjaPoPrzerwie({ gra, stanKontekstu, czasNastepnego, teraz }) {
+export function decyzjaPoPrzerwie({ gra, stanKontekstu, czasNastepnego, teraz, ciszaMs = 0 }) {
   if (!gra) return { akcja: "nic", czas: czasNastepnego, pominieto: false };
-  if (stanKontekstu !== "running") return { akcja: "stop", czas: czasNastepnego, pominieto: false };
+  if (stanKontekstu === "closed" || ciszaMs >= LIMIT_CISZY_MS) return { akcja: "stop", czas: czasNastepnego, pominieto: false };
+  if (stanKontekstu !== "running") return { akcja: "czekaj", czas: czasNastepnego, pominieto: false };
   if (czasNastepnego < teraz - ZALEGLOSC) return { akcja: "graj", czas: teraz + PRZESUNIECIE, pominieto: true };
   return { akcja: "graj", czas: czasNastepnego, pominieto: false };
+}
+
+// Próbki jednego kliknięcia: drewniany stuk, który przebija się przez gitarę także z głośnika telefonu.
+export function klikniecie(hz, glosnosc, czestotliwoscProbkowania) {
+  const fs = czestotliwoscProbkowania;
+  const probki = new Float32Array(Math.round(0.11 * fs));
+  let szczyt = 0;
+  for (let i = 0; i < probki.length; i++) {
+    const t = i / fs;
+    const x =
+      Math.min(1, t / 0.001) *
+      (Math.sin(2 * Math.PI * hz * t) * Math.exp(-t / 0.018) + 0.5 * Math.sin(2 * Math.PI * hz * 2.4 * t) * Math.exp(-t / 0.008));
+    probki[i] = x;
+    szczyt = Math.max(szczyt, Math.abs(x));
+  }
+  for (let i = 0; i < probki.length; i++) probki[i] *= glosnosc / szczyt;
+  return probki;
 }
 
 function calkowita(wartosc, min, max, domyslna) {
