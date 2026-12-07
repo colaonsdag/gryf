@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e6edf0" media="(max-width: 600px)">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="Gryf">
+<title>Gryf</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="ikony/ikona-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="ikony/ikona-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="glowa">
+  <h1 class="logo">Gryf</h1>
+  <nav class="zakladki" role="tablist" aria-label="Zakładki">
+    <a role="tab" id="zakl-metronom" href="#metronom" aria-controls="panel-metronom" aria-selected="false">Metronom <span class="gra" hidden>gra</span></a>
+    <a role="tab" id="zakl-stroik" href="#stroik" aria-controls="panel-stroik" aria-selected="false">Stroik</a>
+    <a role="tab" id="zakl-quizy" href="#quizy" aria-controls="panel-quizy" aria-selected="false">Quizy</a>
+    <a role="tab" id="zakl-gryf" href="#gryf" aria-controls="panel-gryf" aria-selected="false">Poznaj gryf</a>
+  </nav>
+</header>
+<main>
+  <section role="tabpanel" id="panel-metronom" aria-labelledby="zakl-metronom" hidden>
+    <div class="dwie-kolumny">
+      <div class="karta">
+        <div class="tempo-duze">
+          <output id="tempo-wartosc" for="tempo-suwak tempo-pole">90</output>
+          <span class="jednostka">uderzeń na minutę</span>
+          <span id="tempo-nazwa" class="nazwa-tempa">Andante</span>
+        </div>
+        <input type="range" id="tempo-suwak" min="30" max="240" step="1" value="90" aria-label="Tempo, uderzeń na minutę">
+        <div class="rzad kroki">
+          <button type="button" id="tempo-minus5" aria-label="Zwolnij o 5">−5</button>
+          <button type="button" id="tempo-minus1" aria-label="Zwolnij o 1">−1</button>
+          <input type="number" id="tempo-pole" inputmode="numeric" min="30" max="240" step="1" value="90" aria-label="Tempo (30 do 240)">
+          <button type="button" id="tempo-plus1" aria-label="Przyspiesz o 1">+1</button>
+          <button type="button" id="tempo-plus5" aria-label="Przyspiesz o 5">+5</button>
+        </div>
+        <div class="rzad">
+          <button type="button" id="wystukaj">Wystukaj</button>
+          <span class="podpowiedz">Stukaj w rytmie, a tempo się ustawi.</span>
+        </div>
+      </div>
+      <div class="karta">
+        <div id="kolka" class="kolka" aria-hidden="true"></div>
+        <button type="button" id="start" class="glowny duzy" aria-pressed="false">Start</button>
+        <div class="rzad">
+          <label class="pole-opis">Uderzeń w takcie
+            <select id="uderzenia">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+            </select>
+          </label>
+          <label class="pole-opis">Podział uderzenia
+            <select id="podzial">
+              <option value="1" selected>bez podziału</option>
+              <option value="2">na 2, ósemki</option>
+              <option value="3">na 3, triole</option>
+              <option value="4">na 4, szesnastki</option>
+            </select>
+          </label>
+        </div>
+        <label class="przelacznik"><input type="checkbox" id="akcent" checked> Akcent na pierwszym uderzeniu</label>
+      </div>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="panel-stroik" aria-labelledby="zakl-stroik" hidden>
+    <div class="dwie-kolumny">
+      <div class="karta">
+        <div class="rzad">
+          <button type="button" id="mikrofon" class="glowny" aria-pressed="false">Włącz mikrofon</button>
+          <button type="button" id="posluchaj">Posłuchaj</button>
+        </div>
+        <p id="stroik-komunikat" class="komunikat-stroika" role="status">Włącz mikrofon i zagraj strunę. Do strojenia ze słuchu wybierz strunę i naciśnij Posłuchaj.</p>
+        <div id="struny-stroika" class="struny-stroika" role="group" aria-label="Struny od szóstej do pierwszej"></div>
+        <div class="rzad">
+          <button type="button" id="tryb-auto" aria-pressed="true">Sam rozpoznaj strunę</button>
+          <div class="a4">
+            <span id="a4-opis">Wysokość a¹ (Hz)</span>
+            <button type="button" id="a4-minus" aria-label="Obniż a¹ o 1 Hz">−</button>
+            <input type="number" id="a4-pole" inputmode="numeric" min="430" max="450" step="1" value="440" aria-labelledby="a4-opis">
+            <button type="button" id="a4-plus" aria-label="Podnieś a¹ o 1 Hz">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="karta wskazowka-karta">
+        <p id="stroik-cel" class="stroik-cel">Zagraj strunę</p>
+        <div id="wskazowka" class="wskazowka"></div>
+        <p id="stroik-centy" class="stroik-centy"></p>
+        <p id="stroik-wynik" class="stroik-wynik" role="status" aria-live="polite"></p>
+        <p id="stroik-wszystkie" class="stroik-wszystkie" hidden>Wszystkie struny nastrojone</p>
+      </div>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="panel-quizy" aria-labelledby="zakl-quizy" hidden></section>
+  <section role="tabpanel" id="panel-gryf" aria-labelledby="zakl-gryf" hidden></section>
+</main>
+<noscript>Ta aplikacja potrzebuje włączonego JavaScriptu.</noscript>
+</body>
+</html>

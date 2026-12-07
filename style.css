@@ -1,0 +1,1443 @@
+:root {
+  --tlo: #e6edf0;
+  --tekst: #14303a;
+  --cichy: #4c6570;
+  --akcja: #0b6e78;
+  --dobrze: #1f7a3d;
+  --zle: #b3261e;
+  --biel: #ffffff;
+  --ramka: #b9c8ce;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  touch-action: manipulation;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--tlo);
+  color: var(--tekst);
+  font-family: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+h3 {
+  font-size: 1.3rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Nagłówek i zakładki */
+.glowa {
+  display: flex;
+  align-items: stretch;
+  gap: 28px;
+  min-height: 56px;
+  padding: 0 20px;
+  background: var(--biel);
+}
+
+.logo {
+  align-self: center;
+  font-size: 1.7rem;
+}
+
+.zakladki {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.zakladki a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 16px 0;
+  border-bottom: 4px solid transparent;
+  color: var(--cichy);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.zakladki a[aria-selected="true"] {
+  border-color: var(--akcja);
+  color: var(--tekst);
+}
+
+.gra {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--akcja);
+  color: var(--biel);
+  font-size: 0.8rem;
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 14px 20px;
+}
+
+main > section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+}
+
+/* Przyciski i pola */
+button,
+select,
+input[type="number"] {
+  min-height: 44px;
+  border: 2px solid var(--ramka);
+  border-radius: 8px;
+  background: var(--biel);
+  color: var(--tekst);
+  font: inherit;
+}
+
+button {
+  min-width: 44px;
+  padding: 0 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.glowny,
+button[aria-pressed="true"] {
+  border-color: var(--akcja);
+  background: var(--akcja);
+  color: var(--biel);
+}
+
+button.duzy {
+  min-height: 56px;
+  padding: 0 24px;
+  font-size: 1.15rem;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+select,
+input[type="number"] {
+  padding: 0 10px;
+  font-size: max(16px, 1em);
+}
+
+/* Dotyk: bez powiększania podwójnym stuknięciem i bez zaznaczania tekstu przy przytrzymaniu */
+button,
+select,
+input,
+a,
+.gryf,
+.gryf-ramka,
+.kolka {
+  touch-action: manipulation;
+}
+
+button,
+.zakladki a,
+.gryf,
+.gryf-ramka,
+.kolka {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input[type="number"] {
+  width: 84px;
+  text-align: center;
+}
+
+input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--akcja);
+}
+
+input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--akcja);
+}
+
+:focus-visible {
+  outline: 3px solid var(--tekst);
+  outline-offset: 2px;
+}
+
+.karta {
+  min-width: 0;
+  padding: 18px 22px;
+  border-radius: 12px;
+  background: var(--biel);
+}
+
+.dwie-kolumny {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.dwie-kolumny > .karta {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 14px;
+}
+
+.rzad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pole-opis {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.przelacznik {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.podpowiedz {
+  color: var(--cichy);
+}
+
+/* Metronom */
+.tempo-duze {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: end;
+  column-gap: 20px;
+}
+
+.tempo-duze output {
+  grid-row: span 2;
+  font-size: 9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.85;
+}
+
+.nazwa-tempa {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.jednostka {
+  color: var(--cichy);
+}
+
+.kroki button {
+  flex: 1;
+  font-size: 1.2rem;
+}
+
+.kolka {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  min-height: 110px;
+}
+
+.kolko {
+  flex: 0 1 60px;
+  aspect-ratio: 1;
+  border: 4px solid var(--ramka);
+  border-radius: 50%;
+}
+
+.kolko.pierwsze {
+  border-color: var(--tekst);
+  border-width: 7px;
+}
+
+.kolko.biezace {
+  border-color: var(--akcja);
+  background: var(--akcja);
+  transform: scale(1.2);
+}
+
+#start {
+  min-height: 84px;
+  font-size: 1.7rem;
+}
+
+/* Stroik */
+.struny-stroika {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.struna-przycisk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 132px;
+  padding: 4px;
+}
+
+.struna-etykieta {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.struna-numer {
+  font-size: 0.85rem;
+}
+
+.struna-przycisk.rozpoznana {
+  border-color: var(--akcja);
+  box-shadow: inset 0 0 0 2px var(--akcja);
+}
+
+.struna-przycisk.nastrojona {
+  border-color: var(--dobrze);
+}
+
+.znaczek {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--dobrze);
+  font-size: 0.85rem;
+}
+
+.struna-przycisk[aria-pressed="true"] .znaczek {
+  color: var(--biel);
+}
+
+.ikona-mala {
+  width: 14px;
+  height: 14px;
+}
+
+.ptaszek {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.komunikat-stroika {
+  min-height: 2.6em;
+  color: var(--cichy);
+}
+
+.a4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.a4 input[type="number"] {
+  width: 70px;
+}
+
+.wskazowka-karta {
+  align-items: center;
+  text-align: center;
+}
+
+.stroik-cel {
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+.wskazowka {
+  width: 100%;
+}
+
+.wskazowka-svg {
+  display: block;
+  width: 100%;
+  max-height: 250px;
+}
+
+.podzialka,
+.kreska {
+  stroke: var(--cichy);
+  stroke-width: 1;
+}
+
+.strefa-dobrze {
+  fill: var(--dobrze);
+  opacity: 0.3;
+}
+
+.podpis-skali {
+  fill: var(--cichy);
+  font-size: 6px;
+}
+
+.igla {
+  stroke: var(--tekst);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.igla-nieaktywna {
+  opacity: 0.25;
+}
+
+.stroik-centy {
+  min-height: 1.4em;
+  color: var(--cichy);
+}
+
+.stroik-wynik {
+  min-height: 2.6em;
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+.stroik-wynik.dobrze,
+.stroik-wszystkie {
+  color: var(--dobrze);
+}
+
+.stroik-wszystkie {
+  font-weight: 600;
+}
+
+/* Wybór quizu */
+.karty-quizow {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.karta-quizu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px 16px;
+}
+
+.obrazek {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 130px;
+}
+
+.obrazek svg {
+  width: 100%;
+  height: 160px;
+}
+
+.obrazek .gryf {
+  min-width: 0;
+}
+
+.fala {
+  fill: none;
+  stroke: var(--akcja);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.poziomy {
+  display: grid;
+  gap: 6px;
+}
+
+.poziom {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 12px;
+  text-align: left;
+}
+
+.poziom-nazwa {
+  font-size: 1.3rem;
+}
+
+.poziom-opis {
+  font-weight: 400;
+}
+
+.najlepszy {
+  color: var(--dobrze);
+  font-size: 0.9rem;
+}
+
+/* Pytanie */
+.quiz-pasek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 44px;
+}
+
+.quiz-pasek h2 {
+  flex: 1 1 auto;
+}
+
+.postep,
+.wynik-biezacy {
+  color: var(--cichy);
+}
+
+.scena {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.blok-pieciolinii {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--biel);
+}
+
+.odpowiedzi {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.odpowiedzi:empty {
+  display: none;
+}
+
+.odpowiedz {
+  flex: 1 1 0;
+  max-width: 170px;
+  min-height: 76px;
+  padding: 0 4px;
+  font-size: 1.5rem;
+}
+
+.duzo .odpowiedz {
+  font-size: 1.1rem;
+}
+
+.odpowiedz:disabled {
+  color: var(--cichy);
+  background: transparent;
+}
+
+.odpowiedz.poprawna,
+.odpowiedz.bledna {
+  border-width: 4px;
+  background: var(--biel);
+  color: var(--tekst);
+}
+
+.odpowiedz.poprawna {
+  border-color: var(--dobrze);
+}
+
+.odpowiedz.bledna {
+  border-color: var(--zle);
+  border-style: dashed;
+}
+
+.wynik-pasek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+}
+
+.komunikat {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.komunikat.dobrze {
+  color: var(--dobrze);
+}
+
+.komunikat.zle {
+  color: var(--zle);
+}
+
+.ikona {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+.ikona-ptaszek,
+.ikona-krzyzyk {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.koniec {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  max-width: 680px;
+  margin: auto;
+  padding: 32px 36px;
+  font-size: 1.15rem;
+}
+
+.wynik-duzy {
+  font-size: 5rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.blad {
+  color: var(--zle);
+  font-weight: 600;
+}
+
+/* Poznaj gryf */
+.info-miejsca {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 56px;
+  font-size: 1.2rem;
+}
+
+.nazwa-duza {
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* Pięciolinia */
+.pieciolinia {
+  display: block;
+  max-width: 100%;
+  height: 210px;
+}
+
+.pieciolinia .linia {
+  stroke: var(--tekst);
+  stroke-width: 1;
+}
+
+.pieciolinia .znak {
+  fill: var(--tekst);
+}
+
+.pieciolinia .laska {
+  stroke: var(--tekst);
+  stroke-width: 1.2;
+}
+
+/* Gryf */
+.gryf-ramka {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 12px;
+  background: var(--biel);
+}
+
+.gryf {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+}
+
+.podstrunnica {
+  fill: #3b2420;
+}
+
+.glowka-gryfu {
+  fill: #573a33;
+}
+
+.siodelko {
+  fill: #f4f3ee;
+}
+
+.prog {
+  stroke: #cfd5d8;
+  stroke-width: 3;
+}
+
+.kropka-orient {
+  fill: #f4f3ee;
+  opacity: 0.55;
+}
+
+.struna-cienka {
+  stroke: #f2efe4;
+}
+
+.struna-gruba {
+  stroke: #c9ced2;
+}
+
+.struna-nawoj {
+  stroke: #7d858a;
+}
+
+.numer-progu,
+.numer-struny {
+  fill: var(--cichy);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.pole {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.pole:focus-visible {
+  outline: none;
+  fill: rgba(255, 255, 255, 0.25);
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+
+.pole-wylaczone {
+  fill: rgba(20, 10, 8, 0.5);
+  cursor: default;
+}
+
+/* Podświetlenie pod myszą tylko tam, gdzie jest mysz (nie na telefonie) */
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    border-color: var(--akcja);
+  }
+
+  .zakladki a:hover {
+    color: var(--tekst);
+  }
+
+  .pole:hover {
+    fill: rgba(255, 255, 255, 0.2);
+  }
+
+  .pole-wylaczone:hover {
+    fill: rgba(20, 10, 8, 0.5);
+    cursor: default;
+  }
+}
+
+.zablokowany .pole {
+  fill: transparent;
+}
+
+.warstwa-nazw,
+.warstwa-kropek {
+  pointer-events: none;
+}
+
+.etykieta-tlo {
+  fill: #ffffff;
+}
+
+.etykieta-tekst {
+  fill: var(--tekst);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.kropka-odp {
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+
+.kropka-neutralna {
+  fill: var(--akcja);
+}
+
+.kropka-dobrze {
+  fill: var(--dobrze);
+}
+
+.kropka-zle {
+  fill: var(--zle);
+}
+
+/* Dodaj do ekranu telefonu (blok pokazuje się tylko na telefonie) */
+.dodaj-blok {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dodaj-do-ekranu {
+  align-self: flex-start;
+}
+
+.instrukcja-telefonu h3 {
+  font-size: 1.1rem;
+}
+
+.instrukcja-telefonu ol {
+  margin: 4px 0 10px;
+  padding-left: 22px;
+}
+
+/* Średni ekran */
+@media (max-width: 900px) {
+  .karty-quizow {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .scena,
+  .dwie-kolumny {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pieciolinia {
+    height: 150px;
+  }
+
+  .odpowiedzi {
+    flex-wrap: wrap;
+  }
+
+  .odpowiedz {
+    flex: 1 1 84px;
+    min-height: 56px;
+  }
+}
+
+/* Niski ekran: gryf i opis miejsca mieszczą się razem */
+@media (max-height: 760px) and (min-width: 901px) {
+  .info-miejsca {
+    padding: 8px 22px;
+  }
+
+  .info-miejsca .pieciolinia {
+    height: 160px;
+  }
+
+  #panel-gryf {
+    gap: 10px;
+  }
+}
+
+/* Telefon w pionie: zakładki na dole, w zasięgu kciuka. Treść wypełnia ekran. */
+@media (max-width: 600px) {
+  .glowa {
+    display: contents;
+  }
+
+  .logo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .zakladki {
+    order: 1;
+    gap: 0;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-top: 1px solid var(--ramka);
+    background: var(--biel);
+  }
+
+  .zakladki a {
+    position: relative;
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0 2px;
+    border-top: 4px solid transparent;
+    border-bottom: 0;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .gra {
+    position: absolute;
+    top: -14px;
+    font-size: 0.75rem;
+  }
+
+  main {
+    padding: calc(8px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+  }
+
+  main > section {
+    gap: 8px;
+  }
+
+  .karta {
+    padding: 12px;
+  }
+
+  button.duzy {
+    min-height: 52px;
+    font-size: 1.1rem;
+  }
+
+  /* Wybór quizu: cztery niskie karty */
+  .karty-quizow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .karta-quizu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 124px;
+    gap: 0 12px;
+    align-content: center;
+  }
+
+  .karta-quizu h3 {
+    align-self: end;
+  }
+
+  .karta-quizu .opis {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .obrazek {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    min-height: 0;
+  }
+
+  .obrazek svg,
+  .obrazek .gryf {
+    height: 72px;
+  }
+
+  .poziomy {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 10px;
+  }
+
+  .poziom {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+    min-height: 54px;
+    padding: 2px 10px;
+    line-height: 1.15;
+  }
+
+  .poziom-nazwa {
+    grid-row: 1 / span 2;
+  }
+
+  .najlepszy {
+    grid-column: 2;
+  }
+
+  .najlepszy:empty {
+    display: none;
+  }
+
+  .poziom:has(.najlepszy:empty) .poziom-nazwa {
+    grid-row: 1;
+  }
+
+  .dodaj-do-ekranu {
+    align-self: stretch;
+    min-height: 52px;
+  }
+
+  /* Pytanie: postęp, pytanie, obraz na całe wolne miejsce, odpowiedzi na dole */
+  [data-quiz] .quiz-pasek {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    gap: 2px 12px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  [data-quiz] .quiz-pasek button {
+    padding: 0 10px;
+  }
+
+  [data-quiz] .quiz-pasek h2 {
+    grid-column: 1 / -1;
+    order: 1;
+    font-size: 1.15rem;
+    line-height: 1.3;
+    white-space: normal;
+  }
+
+  .scena {
+    flex: 1;
+    grid-template-rows: minmax(84px, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .blok-pieciolinii {
+    padding: 4px;
+  }
+
+  .blok-pieciolinii .pieciolinia {
+    flex: 1 1 0;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: 300px;
+  }
+
+  .odpowiedzi {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 5px;
+  }
+
+  .odpowiedzi.duzo {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+
+  .odpowiedz {
+    min-width: 0;
+    max-width: none;
+    min-height: 68px;
+  }
+
+  .duzo .odpowiedz {
+    min-height: 46px;
+  }
+
+  .wynik-pasek {
+    min-height: 52px;
+  }
+
+  .komunikat {
+    font-size: 1.35rem;
+  }
+
+  /* W pytaniu widać tylko to, czego dotyczy */
+  [data-quiz="nutka"][data-stan="pytanie"] .gryf-ramka,
+  [data-quiz="dzwiek"][data-stan="pytanie"] .gryf-ramka,
+  [data-quiz="dzwiek"][data-stan="odpowiedziano"] .gryf-ramka,
+  [data-quiz="nazwa"][data-stan="pytanie"] .blok-pieciolinii,
+  [data-quiz="dzwiek"][data-stan="pytanie"] .blok-pieciolinii,
+  [data-quiz="dzwiek"][data-stan="pytanie"] .scena,
+  [data-stan="odpowiedziano"] .odpowiedzi {
+    display: none;
+  }
+
+  [data-quiz="nazwa"][data-stan="pytanie"] .scena {
+    grid-template-rows: auto;
+    align-content: center;
+  }
+
+  /* Miejsce na wynik jest puste, ale czytnik ekranu ma go słyszeć */
+  [data-quiz="nutka"][data-stan="pytanie"] .wynik-pasek,
+  [data-quiz="nazwa"][data-stan="pytanie"] .wynik-pasek {
+    position: absolute;
+    min-height: 0;
+  }
+
+  /* „Jaki to dźwięk?”: duże przyciski dźwięku zamiast obrazu */
+  [data-quiz="dzwiek"][data-stan="pytanie"] .wynik-pasek {
+    flex: 1;
+  }
+
+  [data-quiz="dzwiek"][data-stan="pytanie"] .komunikat {
+    position: absolute;
+  }
+
+  [data-quiz="dzwiek"][data-stan="pytanie"] .odpowiedzi {
+    order: 1;
+  }
+
+  [data-quiz="dzwiek"] .wynik-pasek button {
+    flex: 1 1 40%;
+  }
+
+  [data-quiz="dzwiek"][data-stan="pytanie"] .wynik-pasek button {
+    min-height: 110px;
+    font-size: 1.25rem;
+  }
+
+  [data-quiz="dzwiek"][data-stan="odpowiedziano"] .komunikat,
+  [data-quiz="dzwiek"][data-stan="odpowiedziano"] .wynik-pasek .glowny {
+    flex-basis: 100%;
+  }
+
+  .koniec {
+    padding: 20px 16px;
+  }
+
+  /* Gryf: pełny przewija się na boki w ramce, zwarty (progi 0-4) mieści się na szerokość */
+  .gryf-ramka .gryf {
+    width: auto;
+    min-width: 0;
+    height: 292px;
+    aspect-ratio: 1002 / 248;
+  }
+
+  .gryf-ramka .gryf-zwarty {
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+  }
+
+  .info-miejsca {
+    gap: 8px 24px;
+  }
+
+  .info-miejsca .pieciolinia {
+    height: 120px;
+  }
+
+  .nazwa-duza {
+    font-size: 2.4rem;
+  }
+
+  /* Metronom */
+  .dwie-kolumny {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .dwie-kolumny > .karta {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .tempo-duze output {
+    font-size: 5rem;
+  }
+
+  .nazwa-tempa {
+    font-size: 1.5rem;
+  }
+
+  .podpowiedz {
+    display: none;
+  }
+
+  #wystukaj {
+    flex: 1;
+    min-height: 52px;
+  }
+
+  .kroki button {
+    padding: 0 4px;
+  }
+
+  .kolka {
+    gap: 8px;
+    min-height: 56px;
+  }
+
+  .kolko {
+    flex-basis: 44px;
+    border-width: 3px;
+  }
+
+  .kolko.pierwsze {
+    border-width: 5px;
+  }
+
+  #start {
+    min-height: 68px;
+  }
+
+  /* Stroik: wskazówka na górze i na całą szerokość */
+  #panel-stroik .dwie-kolumny {
+    grid-template-rows: 1fr auto;
+  }
+
+  .dwie-kolumny > .wskazowka-karta {
+    order: -1;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .stroik-cel {
+    font-size: 1.5rem;
+  }
+
+  .wskazowka-svg {
+    max-height: 22vh;
+  }
+
+  .stroik-wynik {
+    min-height: 1.3em;
+    font-size: 1.4rem;
+  }
+
+  .komunikat-stroika {
+    font-size: 0.95rem;
+  }
+
+  #panel-stroik .rzad > button {
+    flex: 1;
+  }
+
+  .struny-stroika {
+    gap: 5px;
+  }
+
+  .struna-przycisk {
+    gap: 2px;
+    min-width: 0;
+    min-height: 72px;
+    padding: 2px 0;
+  }
+
+  .struna-etykieta {
+    font-size: 1.7rem;
+  }
+
+  .struna-numer {
+    font-size: 0.72rem;
+  }
+
+  /* Sam ptaszek: słowo „gotowa” nie mieści się w przycisku, ale czytnik ekranu je przeczyta */
+  .znaczek {
+    font-size: 0;
+  }
+
+  .a4 {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  #a4-opis {
+    margin-right: auto;
+  }
+}
+
+/* Najniższe telefony: metronom i stroik bez przewijania */
+@media (max-width: 600px) and (max-height: 640px) {
+  .dwie-kolumny,
+  .dwie-kolumny > .karta {
+    gap: 5px;
+  }
+
+  .dwie-kolumny > .karta {
+    padding: 8px 12px;
+  }
+
+  .kolka {
+    min-height: 52px;
+  }
+
+  .struna-przycisk {
+    min-height: 64px;
+  }
+}
+
+/* Telefon poziomo: jeden niski pasek zakładek, pięciolinia obok gryfu */
+@media (max-height: 500px) and (min-width: 601px) {
+  .glowa {
+    min-height: 44px;
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  }
+
+  .logo {
+    font-size: 1.3rem;
+  }
+
+  main {
+    padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  main > section {
+    gap: 8px;
+  }
+
+  .karta {
+    padding: 10px 14px;
+  }
+
+  .quiz-pasek h2 {
+    font-size: 1.2rem;
+  }
+
+  .scena {
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .gryf-ramka .gryf {
+    min-width: 0;
+  }
+
+  .blok-pieciolinii {
+    padding: 4px;
+  }
+
+  .pieciolinia,
+  .info-miejsca .pieciolinia {
+    height: 136px;
+  }
+
+  .odpowiedzi {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .odpowiedz {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+  }
+
+  .duzo .odpowiedz {
+    font-size: 0.95rem;
+    line-height: 1.1;
+  }
+
+  [data-stan="odpowiedziano"] .odpowiedzi {
+    display: none;
+  }
+
+  [data-quiz="nutka"][data-stan="pytanie"] .wynik-pasek,
+  [data-quiz="nazwa"][data-stan="pytanie"] .wynik-pasek {
+    position: absolute;
+    min-height: 0;
+  }
+
+  .wynik-pasek {
+    min-height: 52px;
+  }
+
+  button.duzy {
+    min-height: 48px;
+  }
+
+  .koniec {
+    gap: 8px;
+    padding: 14px 20px;
+  }
+
+  .wynik-duzy {
+    font-size: 3rem;
+  }
+
+  .dwie-kolumny {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .dwie-kolumny > .karta {
+    gap: 6px;
+  }
+
+  .tempo-duze output {
+    font-size: 4.5rem;
+  }
+
+  .nazwa-tempa {
+    font-size: 1.4rem;
+  }
+
+  .podpowiedz {
+    display: none;
+  }
+
+  .kolka {
+    gap: 8px;
+    min-height: 48px;
+  }
+
+  .kolko {
+    flex-basis: 36px;
+  }
+
+  #start {
+    min-height: 56px;
+  }
+
+  .struna-przycisk {
+    gap: 2px;
+    min-height: 64px;
+  }
+
+  .struna-etykieta {
+    font-size: 1.6rem;
+  }
+
+  .wskazowka-svg {
+    max-height: 130px;
+  }
+}
