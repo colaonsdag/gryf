@@ -9,6 +9,9 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 
+import { zapiszWav } from "../narzedzia/wav.mjs";
+import { szarpniecie, cisza, sklej } from "./sygnaly.js";
+
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
@@ -30,6 +33,7 @@ const KOMPUTER = { viewport: { width: 1280, height: 860 } };
 let serwer;
 let adres;
 let przegladarka;
+let zMikrofonem; // Chromium z fałszywym mikrofonem grającym syntetyczną gitarę
 
 test.before(async () => {
   serwer = createServer(async (zad, odp) => {
@@ -46,10 +50,17 @@ test.before(async () => {
   await new Promise((r) => serwer.listen(0, "127.0.0.1", r));
   adres = `http://127.0.0.1:${serwer.address().port}/`;
   przegladarka = await chromium.launch();
+  const katalog = await mkdtemp(join(tmpdir(), "gryf-mikrofon-"));
+  const wavE = join(katalog, "e-h-g.wav");
+  zapiszWav(wavE, sklej(cisza(0.3), szarpniecie(64, { sekundy: 1 }), szarpniecie(59, { sekundy: 1 }), szarpniecie(55, { sekundy: 1 }), cisza(0.4)), 44100);
+  zMikrofonem = await chromium.launch({
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${wavE}`],
+  });
 });
 
 test.after(async () => {
   await przegladarka?.close();
+  await zMikrofonem?.close();
   serwer?.close();
 });
 
@@ -285,5 +296,43 @@ test("bez zapisu w przeglądarce aplikacja działa i uprzedza ucznia", async () 
   await strona.goto(`${adres}#start`);
   assert.notEqual((await strona.locator("#pasek-chipy .chip-punkty").textContent()).trim(), "0");
   assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("mikrofon: słyszy syntetyczną gitarę i wyłącza się przy zmianie ekranu", async () => {
+  const kontekst = await zMikrofonem.newContext({ ...KOMPUTER, serviceWorkers: "block", permissions: ["microphone"] });
+  const strona = await kontekst.newPage();
+  const bledy = [];
+  strona.on("pageerror", (e) => bledy.push(e.message));
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  const wynik = await strona.evaluate(async () => {
+    const m = await import("/mikrofon.js");
+    const w = await m.wlacz();
+    const hz = [];
+    const koniec = m.sluchaj((p) => p.hz && hz.push(Math.round(p.hz)));
+    await new Promise((r) => setTimeout(r, 4000));
+    koniec();
+    return { w, hz, znacznik: document.documentElement.dataset.mikrofon };
+  });
+  assert.deepEqual(wynik.w, { ok: true });
+  assert.equal(wynik.znacznik, "wlaczony");
+  for (const cel of [330, 247, 196]) assert.ok(wynik.hz.some((h) => Math.abs(h - cel) <= 2), `słychać ${cel} Hz`);
+  await strona.goto(`${adres}#postepy`);
+  assert.equal(await strona.evaluate(async () => (await import("/mikrofon.js")).aktywny()), false);
+  assert.equal(await strona.evaluate(() => document.documentElement.dataset.mikrofon), "wylaczony");
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("mikrofon: brak zgody daje czytelny komunikat", async () => {
+  const kontekst = await przegladarka.newContext({ ...KOMPUTER, serviceWorkers: "block" });
+  const strona = await kontekst.newPage();
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  const w = await strona.evaluate(async () => (await import("/mikrofon.js")).wlacz());
+  assert.equal(w.ok, false);
+  assert.match(w.komunikat, /mikrofon/i);
+  assert.equal(await strona.evaluate(async () => (await import("/mikrofon.js")).aktywny()), false);
   await kontekst.close();
 });

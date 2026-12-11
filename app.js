@@ -9,7 +9,8 @@ import { ikona } from "./ikony.js";
 import { rysujGryfka } from "./maskotka.js";
 import { ustawDzwiekiUI } from "./dzwieki-ui.js";
 import { pokazNagrode, okno } from "./ui.js";
-import { zarejestruj, uruchomRouter, pokaz, aktualnyEkran } from "./widok.js";
+import { zarejestruj, uruchomRouter, pokaz, aktualnyEkran, przedZmianaEkranu } from "./widok.js";
+import * as mikrofon from "./mikrofon.js";
 import { ekranStart } from "./ekrany/start.js";
 import { ekranCwicz, ekranPoznaj } from "./ekrany/cwicz.js";
 import { ekranPostepy } from "./ekrany/postepy.js";
@@ -101,6 +102,8 @@ async function start() {
   nasluchuj("nagroda", pokazNagrode);
   if (ciemnySystem) ciemnySystem.addEventListener("change", zastosujWyglad);
 
+  // Mikrofon ćwiczeń działa tylko na swoim ekranie; ekran włącza go sam po wejściu.
+  przedZmianaEkranu(() => mikrofon.wylacz());
   uruchomRouter();
   if (postep.nowy()) {
     await powitajNowego();

@@ -42,6 +42,14 @@ function zaznaczNawigacje(id) {
   }
 }
 
+// Wołane przy każdej zmianie adresu (nie przy odświeżeniu tego samego), zanim nowy ekran wejdzie.
+const przedZmiana = new Set();
+let ostatniAdres = null;
+export function przedZmianaEkranu(fn) {
+  przedZmiana.add(fn);
+  return () => przedZmiana.delete(fn);
+}
+
 export function pokaz() {
   let { id, parametry } = idZAdresu(location.hash);
   if (!ekrany.has(id)) {
@@ -61,6 +69,17 @@ export function pokaz() {
     void nowy.element.offsetWidth;
     nowy.element.classList.add("ekran-wejscie");
     window.scrollTo({ top: 0 });
+  }
+  const adres = [id, ...parametry].join("/");
+  if (adres !== ostatniAdres) {
+    ostatniAdres = adres;
+    for (const fn of przedZmiana) {
+      try {
+        fn(id, parametry);
+      } catch (e) {
+        console.error(e);
+      }
+    }
   }
   aktualny = nowy;
   zaznaczNawigacje(id);
