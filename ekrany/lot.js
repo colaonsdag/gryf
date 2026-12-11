@@ -15,6 +15,7 @@ import { liniePomocnicze, ySrodka } from "../pieciolinia-rdzen.js";
 import { KLUCZ, KRZYZYK, BEMOL, GLOWKA } from "../znaki.js";
 import { nowyStanEgzaminatora, krokEgzaminatora, porownaj, trybDla } from "../egzaminator-rdzen.js";
 import { ZYCIA, nowyLot, krokLotu, odpowiedzLotu, pierwsza } from "../lot-rdzen.js";
+import { nasluchuj } from "../zdarzenia.js";
 import { odmiana } from "../odmiana.js";
 
 export const idRekorduLotu = (trudnosc) => `lot.${trudnosc}`;
@@ -41,13 +42,30 @@ export function uruchomLot(kontener, dane, opcje) {
   let egzaminator = null;
   let efekty = []; // krótkie błyski po trafieniu i ucieczce: {x, y, kolor, od, tekst}
   let widok = null;
+  let przestanMikrofon = null;
+  // Każde zatrzymanie unieważnia start, który jeszcze czeka na zgodę na mikrofon (podwójne stuknięcie, zamknięcie).
+  let pokolenie = 0;
 
   function zatrzymaj() {
+    pokolenie += 1;
     if (ramka) cancelAnimationFrame(ramka);
     ramka = null;
     if (przestanSluchac) przestanSluchac();
     przestanSluchac = null;
+    if (przestanMikrofon) przestanMikrofon();
+    przestanMikrofon = null;
     mikrofon.wylacz();
+  }
+
+  // Utrata mikrofonu w trakcie gry: przerwanie bez zapisu wyniku, z wyjaśnieniem.
+  function przerwij(komunikat) {
+    if (!stan) return;
+    zatrzymaj();
+    audio.ucisz();
+    stan = null;
+    document.body.classList.remove("w-rundzie");
+    wstrzymajNagrody(false);
+    pokazWstep(komunikat);
   }
 
   function pokazWstep(komunikat = null) {
@@ -65,7 +83,7 @@ export function uruchomLot(kontener, dane, opcje) {
         el("p", {}, "Nuty płyną po pięciolinii w stronę klucza. Nazwij tę, która jest najbliżej klucza, zanim do niego doleci."),
         el("p", {}, `Masz ${ZYCIA} ${odmiana(ZYCIA, "życie", "życia", "żyć")}. Co 5 trafień nuty lecą szybciej. Zła odpowiedź popycha nutę bliżej klucza.`),
         el("label", { class: "przelacznik", for: "lot-mikrofon" }, przelacznik, " Odpowiadam, grając na gitarze (mikrofon, wersja beta)"),
-        komunikat ? el("p", { class: "ostrzezenie" }, komunikat) : null,
+        komunikat ? el("p", { class: "ostrzezenie", role: "alert" }, komunikat) : null,
         r ? el("p", { class: "rekord" }, `Twój rekord na tym poziomie: ${r.wynik} ${odmiana(r.wynik, "nuta", "nuty", "nut")}`) : null,
         el(
           "div",
@@ -91,11 +109,18 @@ export function uruchomLot(kontener, dane, opcje) {
   }
 
   async function start() {
+    zatrzymaj();
+    const moje = pokolenie;
+    for (const b of kontener.querySelectorAll("button.glowny, input")) b.disabled = true;
     if (zMikrofonem) {
       const w = await mikrofon.wlacz();
+      if (moje !== pokolenie) return;
       if (!w.ok) return pokazWstep(w.komunikat);
       egzaminator = nowyStanEgzaminatora();
       przestanSluchac = mikrofon.sluchaj(naPomiar);
+      przestanMikrofon = nasluchuj("mikrofon", (z) => {
+        if (!z.aktywny && z.komunikat) przerwij(`${z.komunikat} Gra przerwana, włącz mikrofon jeszcze raz.`);
+      });
     }
     document.body.classList.add("w-rundzie");
     wstrzymajNagrody(true);

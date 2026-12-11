@@ -3,6 +3,11 @@
 import * as audio from "./audio.js";
 
 let wlaczone = true;
+let koniecMs = -Infinity; // performance.now(), do kiedy brzmi ostatni dźwięk interfejsu
+
+// Mikrofon pomija pomiary do tej chwili (z zapasem na pogłos), żeby nie wziąć brzęczyka za grę ucznia.
+export const ZAPAS_POGLOSU_MS = 150;
+export const dzwiekUIGraDo = () => koniecMs;
 
 export function ustawDzwiekiUI(wartosc) {
   wlaczone = Boolean(wartosc);
@@ -18,6 +23,8 @@ function zagraj(nuty, barwa = "triangle") {
     return;
   }
   const t0 = c.currentTime + 0.01;
+  const koniecS = Math.max(...nuty.map(([, start, dlugosc]) => start + dlugosc)) + 0.03;
+  koniecMs = Math.max(koniecMs, performance.now() + koniecS * 1000 + ZAPAS_POGLOSU_MS);
   for (const [hz, start, dlugosc, glosnosc] of nuty) {
     const osc = c.createOscillator();
     const wzm = c.createGain();

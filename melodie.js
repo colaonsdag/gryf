@@ -61,7 +61,7 @@ export const MELODIE = [
   {
     id: "oda-wysoko",
     tytul: "Oda do radości wysoko",
-    opis: "Na wysokich strunach, aż do XII progu.",
+    opis: "Na dwóch najcieńszych strunach, h i e, w pierwszej pozycji.",
     poziom: "trudny",
     nuty: [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62, 64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 62, 60, 60],
   },

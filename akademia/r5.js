@@ -87,7 +87,7 @@ export default {
         {
           typ: "pokaz",
           tytul: "Kotwice na strunie 6",
-          tekst: ["Pusta E, V próg A, VII próg h, XII próg E."],
+          tekst: ["Pusta E, V próg A, VII próg H, XII próg e."],
           animacja: { rodzaj: "gryf", kolejno: [0, 5, 7, 12].map((prog) => ({ struna: 6, prog })) },
         },
         { typ: "sprobuj", pytanie: nazwa(5, 7) },

@@ -7,6 +7,7 @@ import * as ekran from "./ekran.js";
 import { wykryjWysokosc } from "./wysokosc.js";
 import { rozmiarOkna } from "./stroik-rdzen.js";
 import { zglos } from "./zdarzenia.js";
+import { dzwiekUIGraDo } from "./dzwieki-ui.js";
 
 const INTERWAL_MS = 50;
 
@@ -42,7 +43,8 @@ function analizuj() {
   analizator.getFloatTimeDomainData(bufor);
   let suma = 0;
   for (let i = 0; i < bufor.length; i++) suma += bufor[i] * bufor[i];
-  const pomiar = { hz: wykryjWysokosc(bufor, ctx.sampleRate), rms: Math.sqrt(suma / bufor.length), tMs: performance.now() };
+  const tMs = performance.now();
+  const pomiar = { hz: wykryjWysokosc(bufor, ctx.sampleRate), rms: Math.sqrt(suma / bufor.length), tMs, zagluszony: tMs < dzwiekUIGraDo() };
   for (const fn of sluchacze) {
     try {
       fn(pomiar);
@@ -102,18 +104,22 @@ export function wlacz() {
       nowy = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
-      // W czasie pytania o zgodę ktoś wyłączył ćwiczenie albo schował aplikację.
-      if (oczekujace !== proba || document.hidden) {
+      // Po każdym czekaniu: może ktoś w tym czasie wyłączył ćwiczenie, schował aplikację albo włączył inny strumień.
+      const anulowano = () => oczekujace !== proba || document.hidden || strumien !== null;
+      const porzuc = () => {
         for (const s of nowy.getTracks()) s.stop();
-        audio.ustawSesje("playback");
+        if (nowyCtx) nowyCtx.close().catch(() => {});
+        if (!strumien) audio.ustawSesje("playback");
         return { ok: false, komunikat: null };
-      }
+      };
+      if (anulowano()) return porzuc();
       nowyCtx = audio.nowyKontekst();
       try {
         await Promise.race([nowyCtx.resume(), new Promise((r) => setTimeout(r, 1000))]);
       } catch {
         // spróbujemy mimo to
       }
+      if (anulowano()) return porzuc();
       ctx = nowyCtx;
       zrodlo = ctx.createMediaStreamSource(nowy);
       analizator = ctx.createAnalyser();

@@ -111,3 +111,16 @@ test("trzy trafienia odstrojone w tę samą stronę o ponad 30 centów dają pod
   for (const c of [35, -40, 33]) t = krokStroju(t, c).stan;
   assert.equal(krokStroju(t, 10).podpowiedz, false);
 });
+
+test("pomiary zagłuszone dźwiękiem aplikacji są pomijane: brzęczyk nie daje nuty, a wybrzmiewająca struna nie liczy się drugi raz", () => {
+  const hzA = 220;
+  const struna = (t0, n) => Array.from({ length: n }, (_, i) => ({ hz: hzA, rms: 0.05 * Math.exp(-i / 40), tMs: t0 + i * 50 }));
+  const przed = przepusc(struna(0, 6));
+  assert.equal(przed.nuty.length, 1, "struna a daje jedną nutę");
+  // Brzęczyk „źle” (207,7 Hz, głośny) w czasie, gdy aplikacja go gra.
+  const brzeczyk = Array.from({ length: 8 }, (_, i) => ({ hz: 207.7, rms: 0.2, tMs: 300 + i * 50, zagluszony: true }));
+  const wTrakcie = przepusc(brzeczyk, { stan: przed.stan });
+  assert.deepEqual(wTrakcie.zdarzenia, [], "brzęczyk niczego nie zgłasza");
+  const po = przepusc(struna(700, 6).map((p) => ({ ...p, rms: p.rms * 0.5 })), { stan: wTrakcie.stan });
+  assert.deepEqual(po.nuty, [], "ta sama, wybrzmiewająca struna nie jest nową nutą");
+});

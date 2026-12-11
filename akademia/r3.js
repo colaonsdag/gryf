@@ -105,7 +105,7 @@ export default {
     {
       id: "r3-l4",
       tytul: "Linie dodane",
-      opis: "Nuty pod pięciolinią: d, c, h, A, G, F, E.",
+      opis: "Nuty pod pięciolinią: d, c, H, A, G, F, E.",
       kroki: [
         {
           typ: "wyjasnienie",

@@ -14,6 +14,7 @@ import { dzwiekUI } from "../dzwieki-ui.js";
 import { naglowekEkranu, plusPunkty, konfetti, pasekPostepu, wstrzymajNagrody } from "../ui.js";
 import { POZIOMY, TRUDNOSCI } from "../trudnosc-rdzen.js";
 import { nowyStanEgzaminatora, krokEgzaminatora, ignoruj, porownaj, trybDla } from "../egzaminator-rdzen.js";
+import { odmiana } from "../odmiana.js";
 import { MELODIE, melodia, miejsceNuty } from "../melodie.js";
 
 const NUT_W_RZEDZIE = 8;
@@ -29,6 +30,8 @@ function nazwaKlasy(midi, dane) {
 export function pokazSciezke(element, dane, id, idz) {
   let przestan = [];
   let sesja = null;
+  // Po zakończeniu (zmiana adresu) spóźniona odpowiedź mikrofonu niczego już nie rysuje.
+  let zakonczone = false;
 
   function sprzatnij() {
     for (const f of przestan) f();
@@ -40,6 +43,7 @@ export function pokazSciezke(element, dane, id, idz) {
   }
 
   function zakoncz() {
+    zakonczone = true;
     sprzatnij();
     mikrofon.wylacz();
   }
@@ -66,7 +70,7 @@ export function pokazSciezke(element, dane, id, idz) {
                 "a",
                 { class: "melodia-karta", href: `#cwicz/sciezka/${x.id}` },
                 el("span", { class: "kafel-ikona", "data-odcien": "graj" }, ikona("nuta")),
-                el("span", { class: "teksty" }, el("strong", {}, x.tytul), el("span", { class: "cichy-tekst" }, `${x.opis} ${x.nuty.length} nut.`)),
+                el("span", { class: "teksty" }, el("strong", {}, x.tytul), el("span", { class: "cichy-tekst" }, `${x.opis} ${x.nuty.length} ${odmiana(x.nuty.length, "nuta", "nuty", "nut")}.`)),
                 el("span", { class: "rekord" }, r ? `${r.wynik}/${x.nuty.length}` : "")
               );
             })
@@ -81,7 +85,7 @@ export function pokazSciezke(element, dane, id, idz) {
     const przycisk = el("button", { type: "button", class: "glowny duzy", onclick: async () => {
       przycisk.disabled = true;
       const w = await mikrofon.wlacz();
-      if (!element.isConnected) return;
+      if (zakonczone) return;
       if (w.ok) start();
       else wstep(w.komunikat || "Mikrofon jest wyłączony.");
     } }, ikona("mikrofon"), "Włącz mikrofon i graj");
@@ -94,7 +98,7 @@ export function pokazSciezke(element, dane, id, idz) {
           { class: "podsumowanie wstep-cwiczenia" },
           rysujGryfka({ nastroj: komunikat ? "zacheta" : "radosc", rozmiar: 110 }),
           el("h2", {}, `${m.tytul} `, el("span", { class: "znaczek-beta" }, "beta")),
-          el("p", {}, `${m.opis} ${m.nuty.length} nut, poziom ${POZIOMY[m.poziom].nazwa}. Graj nuty po kolei: po trafieniu kursor przejdzie dalej. Czas nie goni.`),
+          el("p", {}, `${m.opis} ${m.nuty.length} ${odmiana(m.nuty.length, "nuta", "nuty", "nut")}, poziom ${POZIOMY[m.poziom].nazwa}. Graj nuty po kolei: po trafieniu kursor przejdzie dalej. Czas nie goni.`),
           rysujPieciolinie({ nuty: m.nuty.slice(0, NUT_W_RZEDZIE).map((midi) => nutaDla(midi)), bezNazwy: true }),
           komunikat ? el("p", { class: "ostrzezenie", role: "alert" }, komunikat) : null,
           el("div", { class: "rzad" }, przycisk, el("a", { href: "#cwicz/sciezka", class: "przycisk-a" }, "Inna melodia"))
@@ -259,7 +263,7 @@ export function pokazSciezke(element, dane, id, idz) {
           el(
             "div",
             { class: "statystyki" },
-            el("div", { class: "statystyka" }, el("strong", {}, `+${punkty}`), el("span", {}, "punktów")),
+            el("div", { class: "statystyka" }, el("strong", {}, `+${punkty}`), el("span", {}, odmiana(punkty, "punkt", "punkty", "punktów"))),
             el("div", { class: "statystyka" }, el("strong", {}, `${czas} s`), el("span", {}, "czas grania")),
             el("div", { class: "statystyka" }, el("strong", {}, String(maks)), el("span", {}, "nut w melodii"))
           ),

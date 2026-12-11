@@ -18,6 +18,7 @@ import { mnoznikSerii } from "../postep-rdzen.js";
 import { nutaPytania, odlicz } from "../quiz-rdzen.js";
 import { nowyStanEgzaminatora, krokEgzaminatora, ignoruj, nowyStanStroju, krokStroju } from "../egzaminator-rdzen.js";
 import { zadaniaGraj, zadaniaEcho, opisZadania, nowyStanZadania, krokZadania, limitGrania } from "../graj-rdzen.js";
+import { odmiana } from "../odmiana.js";
 import { pierscienCzasu, kropkiRundy } from "../quizy.js";
 
 const DLUGOSC = 10;
@@ -336,7 +337,7 @@ export function uruchomGraj(kontener, dane, opcje) {
         el(
           "div",
           { class: "statystyki" },
-          el("div", { class: "statystyka" }, el("strong", {}, `+${punkty}`), el("span", {}, "punktów")),
+          el("div", { class: "statystyka" }, el("strong", {}, `+${punkty}`), el("span", {}, odmiana(punkty, "punkt", "punkty", "punktów"))),
           el("div", { class: "statystyka" }, el("strong", {}, `${Math.round(czas)} s`), el("span", {}, "czas grania")),
           el("div", { class: "statystyka" }, el("strong", {}, String(sesja.najdluzszaSeria)), el("span", {}, "najdłuższa seria"))
         ),

@@ -654,3 +654,115 @@ test("żaden ekran nie pokazuje „null” ani „undefined”", async () => {
   assert.deepEqual(bledy, []);
   await kontekst.close();
 });
+
+// Liczy żywe ścieżki mikrofonu i zaplanowane, jeszcze niezagrane dźwięki (kliknięcia metronomu).
+async function sledzDzwieki(strona) {
+  await strona.addInitScript(() => {
+    window.__sciezki = [];
+    const md = navigator.mediaDevices;
+    if (md && md.getUserMedia) {
+      const gum = md.getUserMedia.bind(md);
+      md.getUserMedia = async (...a) => {
+        const s = await gum(...a);
+        window.__sciezki.push(...s.getTracks());
+        return s;
+      };
+    }
+    window.__zrodla = new Set();
+    const P = AudioBufferSourceNode.prototype;
+    const start = P.start;
+    const stop = P.stop;
+    P.start = function (...a) {
+      window.__zrodla.add(this);
+      this.addEventListener("ended", () => window.__zrodla.delete(this));
+      return start.apply(this, a);
+    };
+    P.stop = function (...a) {
+      window.__zrodla.delete(this);
+      return stop.apply(this, a);
+    };
+  });
+}
+const stanDzwiekow = (strona) =>
+  strona.evaluate(() => ({ zyweSciezki: window.__sciezki.filter((t) => t.readyState === "live").length, zaplanowane: window.__zrodla.size, wRundzie: document.body.classList.contains("w-rundzie") }));
+const schowajAplikacje = (strona) =>
+  strona.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+
+test("Rytm: podwójne stuknięcie „Graj na gitarze” i zamknięcie: mikrofon wyłączony, metronom cichy", async () => {
+  const kontekst = await zMikrofonem.newContext({ ...TELEFON, serviceWorkers: "block", permissions: ["microphone"] });
+  const strona = await kontekst.newPage();
+  const bledy = [];
+  strona.on("pageerror", (e) => bledy.push(e.message));
+  await sledzDzwieki(strona);
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz/rytm/latwy`);
+  await strona.locator(".karta-trybu", { hasText: "Graj na gitarze" }).dblclick();
+  await strona.getByRole("button", { name: "Zakończ ćwiczenie rytmu" }).click();
+  await strona.waitForTimeout(1500);
+  assert.deepEqual(await stanDzwiekow(strona), { zyweSciezki: 0, zaplanowane: 0, wRundzie: false });
+  assert.equal(await strona.evaluate(async () => (await import("/mikrofon.js")).aktywny()), false);
+  assert.ok(!(await strona.locator("#rytm-koniec").count()), "brak podsumowania po zamknięciu");
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("Rytm: schowanie aplikacji w trakcie stukania przerywa ćwiczenie, metronom cichnie, wynik nie jest zapisany", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await sledzDzwieki(strona);
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz/rytm/latwy`);
+  await strona.locator(".karta-trybu", { hasText: "Stukaj" }).click();
+  await strona.locator(".pad-rytmu").waitFor();
+  await strona.waitForTimeout(300);
+  await schowajAplikacje(strona);
+  await strona.locator(".rytm [role=alert]", { hasText: "schowana" }).waitFor({ timeout: 5000 });
+  assert.deepEqual(await stanDzwiekow(strona), { zyweSciezki: 0, zaplanowane: 0, wRundzie: false });
+  assert.equal(aktywny(await dokument(strona)).rekordy["rytm.stuk.latwy"], undefined);
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("Nuty w locie z mikrofonem: podwójny start, potem schowanie aplikacji: gra przerwana z komunikatem, mikrofon wyłączony", async () => {
+  const kontekst = await zMikrofonem.newContext({ ...TELEFON, serviceWorkers: "block", permissions: ["microphone"] });
+  const strona = await kontekst.newPage();
+  const bledy = [];
+  strona.on("pageerror", (e) => bledy.push(e.message));
+  await sledzDzwieki(strona);
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz/lot/latwy`);
+  await strona.locator("#lot-mikrofon").check();
+  await strona.getByRole("button", { name: "Start" }).dblclick();
+  await strona.locator(".lot .odpowiedz").first().waitFor();
+  await strona.waitForTimeout(500);
+  assert.equal((await stanDzwiekow(strona)).zyweSciezki, 1, "jeden strumień mimo podwójnego startu");
+  await schowajAplikacje(strona);
+  await strona.locator(".lot [role=alert]", { hasText: "schowana" }).waitFor({ timeout: 5000 });
+  assert.deepEqual(await stanDzwiekow(strona), { zyweSciezki: 0, zaplanowane: 0, wRundzie: false });
+  assert.equal(aktywny(await dokument(strona)).rekordy["lot.latwy"], undefined);
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("Ścieżka: odpowiedź na prośbę o mikrofon po wyjściu z ekranu nie rysuje Ścieżki na innym ekranie", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(KOMPUTER);
+  // Uczeń długo nie odpowiada na pytanie o zgodę, a w tym czasie przechodzi dalej.
+  await strona.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => new Promise((_, nie) => setTimeout(() => nie(new DOMException("brak", "NotAllowedError")), 1200));
+  });
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz/sciezka/kotek`);
+  await strona.getByRole("button", { name: "Włącz mikrofon i graj" }).click();
+  await strona.goto(`${adres}#cwicz`);
+  await strona.waitForTimeout(2000);
+  assert.equal(await strona.getByRole("button", { name: "Włącz mikrofon i graj" }).count(), 0, "Ścieżka nie wróciła");
+  assert.ok(await strona.getByRole("heading", { name: "Gry na czas" }).isVisible(), "widać ekran Ćwicz");
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});

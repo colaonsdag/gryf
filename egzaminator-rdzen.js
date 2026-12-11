@@ -39,7 +39,10 @@ function nuta(med, tMs) {
   return { typ: "nuta", midi, centy: Math.round((med - midi) * 100), tMs };
 }
 
-export function krokEgzaminatora(stan, { hz, rms, tMs }, { a4 = 440 } = {}) {
+export function krokEgzaminatora(stan, { hz, rms, tMs, zagluszony = false }, { a4 = 440 } = {}) {
+  // W tej chwili gra dźwięk interfejsu (brzęczyk „dobrze”/„źle”): pomiar pomijamy, stan zostaje bez zmian,
+  // więc wybrzmiewająca struna nie zostanie potem policzona drugi raz.
+  if (zagluszony) return { stan, zdarzenia: [] };
   // Aplikacja sama gra: słuchamy dopiero po wybrzmieniu, od czystej karty.
   if (tMs < stan.ignorujDo) {
     return { stan: { ...nowyStanEgzaminatora(), ignorujDo: stan.ignorujDo }, zdarzenia: [] };

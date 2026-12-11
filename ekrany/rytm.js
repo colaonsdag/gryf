@@ -14,6 +14,7 @@ import { losujRunde, kluczUmiejetnosci, nutaPytania, nazwaDzwieku } from "../qui
 import { nowyStanEgzaminatora, krokEgzaminatora, porownaj, trybDla } from "../egzaminator-rdzen.js";
 import { TEMPO, TOLERANCJA_MS, planRytmu, ocenUderzenie, nowyStanRytmu, zapiszUderzenie, podsumujRytm, ocenaUderzenia } from "../rytm-rdzen.js";
 import { odmiana } from "../odmiana.js";
+import { nasluchuj } from "../zdarzenia.js";
 
 export const TAKTY = { gitara: 8, stuk: 4 };
 const OPOZNIENIE_STARTU_MS = 700;
@@ -30,8 +31,12 @@ export function uruchomRytm(kontener, dane, opcje) {
   let gra = null;
   let ramka = null;
   let przestanSluchac = null;
+  let przestanMikrofon = null;
+  // Każde zatrzymanie unieważnia start, który jeszcze czeka na mikrofon albo dźwięk (podwójne stuknięcie, zamknięcie).
+  let pokolenie = 0;
 
   function zatrzymaj() {
+    pokolenie += 1;
     if (ramka) cancelAnimationFrame(ramka);
     ramka = null;
     if (przestanSluchac) przestanSluchac();
@@ -45,6 +50,23 @@ export function uruchomRytm(kontener, dane, opcje) {
       }
     }
     document.removeEventListener("keydown", klawisz);
+    document.removeEventListener("visibilitychange", naSchowanie);
+    if (przestanMikrofon) przestanMikrofon();
+    przestanMikrofon = null;
+  }
+
+  // Przerwanie rundy (schowana aplikacja, utrata mikrofonu): bez zapisu wyniku, z wyjaśnieniem.
+  function przerwij(komunikat) {
+    if (!gra) return;
+    zatrzymaj();
+    gra = null;
+    document.body.classList.remove("w-rundzie");
+    wstrzymajNagrody(false);
+    pokazWstep(komunikat);
+  }
+
+  function naSchowanie() {
+    if (document.hidden) przerwij("Aplikacja była schowana, więc ćwiczenie zostało przerwane. Zacznij jeszcze raz.");
   }
 
   function pokazWstep(komunikat = null) {
@@ -59,7 +81,7 @@ export function uruchomRytm(kontener, dane, opcje) {
         el("span", { class: "znak-gry" }, ikona("metronom")),
         el("h2", { id: "rytm-tytul" }, "Rytm z metronomem"),
         el("p", {}, `Tempo ${TEMPO[trudnosc]} uderzeń na minutę. Najpierw jeden takt na wejście: posłuchaj czterech kliknięć, potem graj.`),
-        komunikat ? el("p", { class: "ostrzezenie" }, komunikat) : null,
+        komunikat ? el("p", { class: "ostrzezenie", role: "alert" }, komunikat) : null,
         el(
           "div",
           { class: "wybor-trybu" },
@@ -86,11 +108,15 @@ export function uruchomRytm(kontener, dane, opcje) {
 
   async function start(tryb) {
     zatrzymaj();
+    const moje = pokolenie;
+    for (const k of kontener.querySelectorAll(".karta-trybu")) k.disabled = true;
     if (tryb === "gitara") {
       const w = await mikrofon.wlacz();
+      if (moje !== pokolenie) return;
       if (!w.ok) return pokazWstep(w.komunikat);
     }
     await audio.wznow();
+    if (moje !== pokolenie) return;
     const ctx = audio.kontekst();
     const tempo = TEMPO[trudnosc];
     const startAudio = ctx.currentTime + OPOZNIENIE_STARTU_MS / 1000;
@@ -113,8 +139,13 @@ export function uruchomRytm(kontener, dane, opcje) {
     document.body.classList.add("w-rundzie");
     wstrzymajNagrody(true);
     zbudujWidok();
-    if (tryb === "gitara") przestanSluchac = mikrofon.sluchaj(naPomiar);
-    else document.addEventListener("keydown", klawisz);
+    if (tryb === "gitara") {
+      przestanSluchac = mikrofon.sluchaj(naPomiar);
+      przestanMikrofon = nasluchuj("mikrofon", (z) => {
+        if (!z.aktywny && z.komunikat) przerwij(`${z.komunikat} Ćwiczenie przerwane, włącz mikrofon jeszcze raz.`);
+      });
+    } else document.addEventListener("keydown", klawisz);
+    document.addEventListener("visibilitychange", naSchowanie);
     ramka = requestAnimationFrame(klatka);
   }
 

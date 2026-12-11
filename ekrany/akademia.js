@@ -11,7 +11,6 @@ import { ROZDZIALY } from "../akademia/index.js";
 import { stanRozdzialow, coDalej, PROG_ZALICZENIA } from "../akademia-rdzen.js";
 import { uruchomLekcje, uruchomBossa, rzadGwiazdek } from "./lekcja.js";
 
-const lekcji = (n) => (n === 1 ? "lekcja" : n >= 2 && n <= 4 ? "lekcje" : "lekcji");
 
 // Panel „Co dalej” wspólny dla Akademii i ekranu Start.
 export function panelDalej({ naStart = false } = {}) {
@@ -106,7 +105,7 @@ function kartaRozdzialu(r, stan, akademia) {
       "div",
       { class: "rozdzial-postep" },
       pasekPostepu((100 * stan.lekcjeZrobione) / stan.lekcjiRazem, `Rozdział ${r.numer}: zrobione lekcje`),
-      el("span", {}, `${stan.lekcjeZrobione} z ${stan.lekcjiRazem} ${lekcji(stan.lekcjiRazem)}`)
+      el("span", {}, `${stan.lekcjeZrobione} z ${stan.lekcjiRazem} lekcji`)
     ),
     lista
   );
