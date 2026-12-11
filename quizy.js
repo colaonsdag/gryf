@@ -5,7 +5,7 @@ import { el, svg } from "./dom.js";
 import * as audio from "./audio.js";
 import * as postep from "./postep.js";
 import { rysujPieciolinie } from "./pieciolinia.js";
-import { zbudujGryf } from "./gryf.js";
+import { zbudujGryf, czyPion } from "./gryf.js";
 import { ikona } from "./ikony.js";
 import { rysujGryfka } from "./maskotka.js";
 import { dzwiekUI } from "./dzwieki-ui.js";
@@ -163,16 +163,19 @@ export function uruchomQuiz(kontener, dane, opcje) {
     const blokPieciolinii = el("div", { class: "blok-pieciolinii" }, rysujPieciolinie({ nuty: nutaWPytaniu ? [nuta] : [], bezNazwy: true, kolory: "brak" }));
     const blokGryfu = el("div", { class: "gryf-ramka" });
     const zwarty = czyZwarty(trudnosc, p.rodzaj);
+    // Szukanie na całym gryfie palcem: na telefonie pionowy gryf, żeby pola były duże.
+    const pion = !zwarty && p.rodzaj === "progi" && czyPion();
     const gryf = zbudujGryf(blokGryfu, dane, {
       etykieta: "Gryf gitary",
       zwarty,
+      pion,
       progiZwarte: POZIOMY[trudnosc].maxProg <= 4 ? 4 : 5,
       kolory,
       onWybor: p.rodzaj === "progi" ? (m) => odpowiedz({ struna: m.struna, prog: m.prog }, m) : undefined,
     });
     if (p.rodzaj === "nazwa") gryf.ustawKropke(miejsce, "neutralna");
     if (p.rodzaj === "progi") gryf.ograniczDoStruny(p.struna);
-    const scena = el("div", { class: "scena" }, blokPieciolinii, blokGryfu);
+    const scena = el("div", { class: pion ? "scena pionowa" : "scena" }, blokPieciolinii, blokGryfu);
 
     const odpowiedzi = el("div", { class: "odpowiedzi", role: "group", "aria-label": "Odpowiedzi" });
     const przyciskiOdp = new Map();
@@ -195,8 +198,8 @@ export function uruchomQuiz(kontener, dane, opcje) {
     const przyciskiDzwieku =
       p.rodzaj === "dzwiek"
         ? [
-            el("button", { type: "button", class: "duzy", onclick: () => grajWzorzec(false) }, ikona("glosnik"), "Wzorzec c"),
-            el("button", { type: "button", class: "duzy", onclick: () => grajWzorzec(true) }, ikona("powtorka"), "Jeszcze raz"),
+            el("button", { type: "button", class: "duzy", "aria-label": "Wzorzec c", onclick: () => grajWzorzec(false) }, ikona("glosnik"), el("span", { class: "napis-przycisku", "aria-hidden": "true" }, "Wzorzec c")),
+            el("button", { type: "button", class: "duzy", "aria-label": "Jeszcze raz", onclick: () => grajWzorzec(true) }, ikona("powtorka"), el("span", { class: "napis-przycisku", "aria-hidden": "true" }, "Jeszcze raz")),
           ]
         : [];
     function informacjaPrzed() {

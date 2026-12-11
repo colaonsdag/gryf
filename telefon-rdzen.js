@@ -16,6 +16,29 @@ export function rodzajTelefonu(userAgent) {
   return null;
 }
 
+// Aplikacja na Androida (opakowanie Capacitor) dopisuje ten znacznik do napisu przeglądarki.
+export const ZNACZNIK_APLIKACJI = "GryfAplikacja";
+export const ADRES_APK = "https://github.com/colaonsdag/gryf/releases/latest/download/gryf.apk";
+
+export function czyAplikacjaAndroid(userAgent) {
+  return typeof userAgent === "string" && userAgent.includes(ZNACZNIK_APLIKACJI);
+}
+
+// Wersja aplikacji to skrót plików zapisany w sw.js (narzedzia/publikuj.mjs).
+export function skrotZSw(tekst) {
+  if (typeof tekst !== "string") return null;
+  const m = /^const SKROT = "([0-9a-f]{8,64})";$/m.exec(tekst);
+  return m ? m[1] : null;
+}
+
+// Aplikacja porównuje swój skrót ze skrótem strony. Odłożoną wersję („Później”) pokazujemy ponownie dopiero przy kolejnej.
+export function czyPokazacAktualizacje({ lokalny, zdalny, odlozony }) {
+  if (!lokalny || !zdalny) return false;
+  return lokalny !== zdalny && zdalny !== odlozony;
+}
+
+export const ADRES_WERSJI = "https://colaonsdag.github.io/gryf/sw.js";
+
 export function czyPokazacDodaj({ rodzaj, wAplikacji }) {
   return rodzaj !== null && rodzaj !== undefined && !wAplikacji;
 }
@@ -24,7 +47,7 @@ export function kolejnoscInstrukcji(rodzaj) {
   return rodzaj === "android" ? ["android", "iphone"] : ["iphone", "android"];
 }
 
-export const PRZYCISK_DODAJ = "Dodaj do ekranu telefonu";
+export const PRZYCISK_DODAJ = "Zainstaluj Gryfa na telefonie";
 
 export const INSTRUKCJE = Object.freeze({
   iphone: Object.freeze({

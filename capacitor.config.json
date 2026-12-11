@@ -1,0 +1,16 @@
+{
+  "appId": "io.github.colaonsdag.gryf",
+  "appName": "Gryf",
+  "webDir": "www",
+  "android": {
+    "appendUserAgent": "GryfAplikacja",
+    "backgroundColor": "#eef1f6"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "LIGHT"
+    }
+  }
+}

@@ -192,7 +192,7 @@ test("Start działa, gdy nie udało się pobrać danych o dźwiękach", async ()
   await strona.route("**/dzwieki.json", (r) => r.fulfill({ status: 404, body: "" }));
   await strona.goto(adres);
   await przywitaj(strona, "Ola");
-  await strona.locator("#ekran-start .cel-dnia").waitFor();
+  await strona.locator("#ekran-start .pasek-dnia").waitFor();
   assert.deepEqual(bledy.filter((b) => !/404|Failed to load resource/.test(b)), []);
   await kontekst.close();
 });
@@ -211,9 +211,9 @@ test("dawne wyniki quizów są widoczne jako rekordy", async () => {
   await strona.goto(`${adres}#cwicz`);
   await strona.getByRole("button", { name: /trudniejszy/i }).first().click();
   await strona.getByText("Rekord: 9 z 10, 30 s").first().waitFor();
-  // Postępy pokazują rekordy wszystkich poziomów.
-  await strona.goto(`${adres}#postepy`);
-  await strona.locator(".rekord-poziomu.jest", { hasText: "9/10" }).first().waitFor();
+  // Postępy pokazują rekordy wszystkich poziomów (zakładka Rekordy).
+  await strona.goto(`${adres}#postepy/rekordy`);
+  await strona.locator(".rekord-poziomu.jest:visible", { hasText: "9/10" }).first().waitFor();
   assert.deepEqual(bledy, []);
   await kontekst.close();
 });
@@ -226,7 +226,8 @@ test("runda na komputerze, kopia do pliku i wczytanie jej z powrotem", async () 
   const przed = aktywny(await dokument(strona));
   assert.ok(przed.rekordy["nutka.sredni"]);
 
-  await strona.goto(`${adres}#postepy`);
+  await strona.goto(`${adres}#postepy/profil`);
+  await strona.getByRole("tab", { name: "Kopia" }).click();
   const [pobranie] = await Promise.all([strona.waitForEvent("download"), strona.getByRole("button", { name: "Zapisz kopię" }).click()]);
   const katalog = await mkdtemp(join(tmpdir(), "gryf-"));
   const plik = join(katalog, pobranie.suggestedFilename());
@@ -262,7 +263,8 @@ test("motyw Scena zmienia wygląd i zostaje po odświeżeniu", async () => {
   const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
   await strona.goto(adres);
   await przywitaj(strona, "Zosia");
-  await strona.goto(`${adres}#postepy`);
+  await strona.goto(`${adres}#postepy/profil`);
+  await strona.getByRole("tab", { name: "Ustawienia" }).click();
   await strona.getByRole("group", { name: "Wygląd" }).getByRole("button", { name: "Scena" }).click();
   const tlo = () => strona.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const ciemne = (kolor) => {
@@ -290,8 +292,9 @@ test("bez zapisu w przeglądarce aplikacja działa i uprzedza ucznia", async () 
   await strona.goto(adres);
   await przywitaj(strona, "Iga");
   await strona.locator(".ostrzezenie").waitFor();
-  assert.match(await strona.locator(".ostrzezenie").textContent(), /nie pozwala zapisać/);
-  await strona.goto(`${adres}#postepy`);
+  assert.match(await strona.locator(".ostrzezenie").textContent(), /nie zapisze postępów/);
+  await strona.goto(`${adres}#postepy/profil`);
+  await strona.getByRole("tab", { name: "Kopia" }).click();
   await strona.locator("#tresc .ostrzezenie:visible", { hasText: "Zapisz kopię do pliku" }).waitFor();
   await zagrajRunde(strona);
   await strona.goto(`${adres}#start`);
@@ -350,7 +353,7 @@ test("Zagraj nutę: cała runda z mikrofonem grającym gamę, punkty i rekord za
   strona.on("console", (m) => m.type() === "error" && bledy.push(m.text()));
   await strona.goto(adres);
   await przywitaj(strona, "Ola");
-  await strona.goto(`${adres}#cwicz`);
+  await strona.goto(`${adres}#cwicz/gitara`);
   await strona.getByRole("link", { name: /Zagraj nutę/ }).click();
   await strona.getByRole("button", { name: /Włącz mikrofon/ }).click();
   await strona.locator(".sluchanie").waitFor();
@@ -362,7 +365,8 @@ test("Zagraj nutę: cała runda z mikrofonem grającym gamę, punkty i rekord za
   assert.equal(await strona.evaluate(() => document.documentElement.dataset.mikrofon), "wylaczony");
   assert.equal(await strona.locator("text=null").count(), 0);
   await strona.getByRole("button", { name: "Gotowe" }).click();
-  await strona.locator("#ekran-cwicz .siatka-kafli").first().waitFor();
+  await strona.locator("#ekran-cwicz .siatka-wyboru").first().waitFor();
+  assert.equal(await strona.evaluate(() => location.hash), "#cwicz/gitara", "powrót do zakładki Z gitarą");
   assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), false);
   assert.deepEqual(bledy, []);
   await b.close();
@@ -403,12 +407,13 @@ test("Echo: aplikacja gra, mikrofon słucha, zadanie się kończy; zamknięcie w
   const { b, strona, bledy } = await zMikrofonemGrajacym(sklej(cisza(0.2), ...[48, 50, 52, 53, 55, 57, 59, 60, 62, 64].map((m) => szarpniecie(m, { sekundy: 0.6 })), cisza(0.2)));
   await strona.goto(adres);
   await przywitaj(strona, "Ola");
-  await strona.goto(`${adres}#cwicz`);
+  await strona.goto(`${adres}#cwicz/gitara`);
   await strona.getByRole("link", { name: /^Echo/ }).click();
   await strona.getByRole("button", { name: /Włącz mikrofon/ }).click();
   await strona.locator(".kropki-rundy span.dobrze, .kropki-rundy span.zle").first().waitFor({ timeout: 40000 });
   await strona.getByRole("button", { name: "Zakończ ćwiczenie" }).click();
-  await strona.locator("#ekran-cwicz .siatka-kafli").first().waitFor();
+  await strona.locator("#ekran-cwicz .siatka-wyboru").first().waitFor();
+  assert.equal(await strona.evaluate(() => location.hash), "#cwicz/gitara", "powrót do zakładki Z gitarą");
   assert.equal(await strona.evaluate(() => document.documentElement.dataset.mikrofon), "wylaczony");
   assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), false);
   assert.ok(aktywny(await dokument(strona)).dni[Object.keys(aktywny(await dokument(strona)).dni)[0]].odpowiedzi >= 1);
@@ -435,7 +440,7 @@ test("Akademia: pierwsza lekcja od początku do końca, punkty, odznaczenie i na
   await strona.goto(`${adres}#akademia`);
   await przywitaj(strona, "Ola");
   // Rozdział 2 jest zamknięty: adres lekcji prowadzi z powrotem do spisu.
-  assert.equal(await strona.locator('.rozdzial[data-rozdzial="r2"].zamkniety').count(), 1);
+  assert.equal(await strona.locator('.kafel-rozdzialu[data-rozdzial="r2"].zamkniety').count(), 1);
   await strona.goto(`${adres}#akademia/r2/r2-l1`);
   await strona.waitForFunction(() => location.hash === "#akademia");
 
@@ -458,7 +463,7 @@ test("Akademia: pierwsza lekcja od początku do końca, punkty, odznaczenie i na
   assert.ok(p.punkty >= 50, `premia za lekcję i punkty za odpowiedzi: ${p.punkty}`);
   await strona.getByRole("link", { name: "Dalej: Siodełko i progi" }).waitFor();
 
-  await strona.locator(".podsumowanie").getByRole("link", { name: "Akademia", exact: true }).click();
+  await strona.locator(".podsumowanie").getByRole("link", { name: "Rozdział 1", exact: true }).click();
   await strona.locator('.lekcja-pozycja.zrobiona[href="#akademia/r1/r1-l1"]').waitFor();
   await strona.goto(`${adres}#start`);
   assert.match(await strona.locator("#ekran-start .panel-dalej").innerText(), /Siodełko i progi/);
@@ -488,8 +493,10 @@ test("Akademia: Boss rozdziału 1 pokonany bez błędu daje 3 gwiazdki i otwiera
   await strona.locator(".lekcja-gora").waitFor();
   assert.match(await strona.locator(".karta-kroku h2").innerText(), /\S/);
   await strona.getByRole("button", { name: "Zakończ lekcję" }).click();
-  await strona.locator('.rozdzial[data-rozdzial="r2"]:not(.zamkniety)').waitFor();
-  assert.equal(await strona.locator('.rozdzial[data-rozdzial="r3"].zamkniety').count(), 1);
+  await strona.waitForFunction(() => location.hash === "#akademia/r2");
+  await strona.goto(`${adres}#akademia`);
+  await strona.locator('.kafel-rozdzialu[data-rozdzial="r2"]:not(.zamkniety)').waitFor();
+  assert.equal(await strona.locator('.kafel-rozdzialu[data-rozdzial="r3"].zamkniety').count(), 1);
   assert.deepEqual(bledy, []);
   await kontekst.close();
 });
@@ -622,7 +629,8 @@ test("Rytm: stukanie razem ze światłami metronomu, jedno pominięte uderzenie,
   assert.equal(r && r.wynik, 15, `rekord: ${JSON.stringify(r)}`);
   assert.match(await strona.locator(".podsumowanie").innerText(), /94%/);
   // Rekord widać też w Postępach.
-  await strona.goto(`${adres}#postepy`);
+  await strona.goto(`${adres}#postepy/rekordy`);
+  await strona.getByRole("tab", { name: "Gry i gitara" }).click();
   const gry = strona.locator(".panel", { has: strona.getByRole("heading", { name: "Rekordy gier" }) });
   assert.match(await gry.locator(".profil-wiersz", { hasText: "Stukaj w rytm" }).innerText(), /15\/16/);
   assert.deepEqual(bledy, []);
@@ -762,7 +770,7 @@ test("Ścieżka: odpowiedź na prośbę o mikrofon po wyjściu z ekranu nie rysu
   await strona.goto(`${adres}#cwicz`);
   await strona.waitForTimeout(2000);
   assert.equal(await strona.getByRole("button", { name: "Włącz mikrofon i graj" }).count(), 0, "Ścieżka nie wróciła");
-  assert.ok(await strona.getByRole("heading", { name: "Gry na czas" }).isVisible(), "widać ekran Ćwicz");
+  assert.ok(await strona.locator("#ekran-cwicz").isVisible(), "widać ekran Ćwicz");
   assert.deepEqual(bledy, []);
   await kontekst.close();
 });

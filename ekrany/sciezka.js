@@ -11,7 +11,8 @@ import { zbudujGryf } from "../gryf.js";
 import { ikona } from "../ikony.js";
 import { rysujGryfka } from "../maskotka.js";
 import { dzwiekUI } from "../dzwieki-ui.js";
-import { naglowekEkranu, plusPunkty, konfetti, pasekPostepu, wstrzymajNagrody } from "../ui.js";
+import { naglowekEkranu, plusPunkty, konfetti, pasekPostepu, wstrzymajNagrody, zestawZakladek, przyciskKafel } from "../ui.js";
+import { zaplanujDopasowanie } from "../dopasuj.js";
 import { POZIOMY, TRUDNOSCI } from "../trudnosc-rdzen.js";
 import { nowyStanEgzaminatora, krokEgzaminatora, ignoruj, porownaj, trybDla } from "../egzaminator-rdzen.js";
 import { odmiana } from "../odmiana.js";
@@ -52,31 +53,40 @@ export function pokazSciezke(element, dane, id, idz) {
   if (!m) lista();
   else wstep();
 
+  // Melodie w zakładkach według poziomu: zawsze tylko kilka na ekranie.
   function lista() {
     const p = postep.profil();
+    const zakladki = zestawZakladek({
+      opcje: TRUDNOSCI.map((t, i) => ({ id: t, tekst: `${"★".repeat(i + 1)} ${POZIOMY[t].nazwa}` })),
+      wartosc: p.ustawienia.trudnosc,
+      etykieta: "Poziom melodii",
+      naZmiane: () => zaplanujDopasowanie(true),
+      panele: Object.fromEntries(
+        TRUDNOSCI.map((t) => [
+          t,
+          [
+            el(
+              "div",
+              { class: "siatka-wyboru jedna-kolumna" },
+              MELODIE.filter((x) => x.poziom === t).map((x) => {
+                const r = p.rekordy[`sciezka.${x.id}`];
+                return przyciskKafel({
+                  tytul: x.tytul,
+                  opis: `${x.opis} ${x.nuty.length} ${odmiana(x.nuty.length, "nuta", "nuty", "nut")}.${r ? ` Rekord: ${r.wynik}/${x.nuty.length}.` : ""}`,
+                  nazwaIkony: "nuta",
+                  href: `#cwicz/sciezka/${x.id}`,
+                  odcien: "graj",
+                });
+              })
+            ),
+          ],
+        ])
+      ),
+    });
     element.replaceChildren(
-      naglowekEkranu({ tytul: "Ścieżka", podtytul: "Wybierz melodię. Grasz nutę, kursor idzie dalej.", wstecz: "#cwicz" }),
-      ...TRUDNOSCI.map((t) =>
-        el(
-          "div",
-          { class: "sekcja" },
-          el("h2", {}, `${"★".repeat(TRUDNOSCI.indexOf(t) + 1)} Poziom ${POZIOMY[t].nazwa}`),
-          el(
-            "div",
-            { class: "lista-melodii" },
-            MELODIE.filter((x) => x.poziom === t).map((x) => {
-              const r = p.rekordy[`sciezka.${x.id}`];
-              return el(
-                "a",
-                { class: "melodia-karta", href: `#cwicz/sciezka/${x.id}` },
-                el("span", { class: "kafel-ikona", "data-odcien": "graj" }, ikona("nuta")),
-                el("span", { class: "teksty" }, el("strong", {}, x.tytul), el("span", { class: "cichy-tekst" }, `${x.opis} ${x.nuty.length} ${odmiana(x.nuty.length, "nuta", "nuty", "nut")}.`)),
-                el("span", { class: "rekord" }, r ? `${r.wynik}/${x.nuty.length}` : "")
-              );
-            })
-          )
-        )
-      )
+      naglowekEkranu({ tytul: "Ścieżka", podtytul: "Wybierz melodię. Grasz nutę, kursor idzie dalej.", wstecz: "#cwicz/gitara" }),
+      zakladki.przelacznik,
+      ...zakladki.panele
     );
   }
 

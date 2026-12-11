@@ -1,10 +1,12 @@
-// Ekran Postępy: punkty, ranga, seria, tydzień, mapy opanowania, odznaki, rekordy, profile, ustawienia, kopia, druk.
+// Ekran Postępy w zakładkach (jeden ekran, bez przewijania): wyniki (ranga, seria, tydzień, powtórki),
+// mapy opanowania, odznaki, rekordy, profil (profile, ustawienia, kopia). Druk pokazuje wszystkie zakładki.
 
 import { el, svg } from "../dom.js";
 import * as postep from "../postep.js";
 import { ikona } from "../ikony.js";
-import { naglowekEkranu, pasekPostepu, okno, toast } from "../ui.js";
-import { zbudujGryf, kolorMapy } from "../gryf.js";
+import { naglowekEkranu, pasekPostepu, okno, toast, zestawZakladek } from "../ui.js";
+import { zbudujGryf, kolorMapy, czyPion } from "../gryf.js";
+import { zaplanujDopasowanie } from "../dopasuj.js";
 import { rysujPieciolinie } from "../pieciolinia.js";
 import { QUIZY } from "../quizy.js";
 import { TRUDNOSCI, POZIOMY } from "../trudnosc-rdzen.js";
@@ -18,6 +20,15 @@ import { idRekorduLotu } from "./lot.js";
 import { idRekorduRytmu, TAKTY } from "./rytm.js";
 
 const NAZWY_DNI = ["nd", "pn", "wt", "śr", "cz", "pt", "sb"];
+
+// Zakładki ekranu: adres #postepy/<zakładka>.
+export const ZAKLADKI_POSTEPOW = [
+  { id: "wyniki", tekst: "Wyniki", nazwaIkony: "postepy" },
+  { id: "mapy", tekst: "Mapy", nazwaIkony: "gryf" },
+  { id: "odznaki", tekst: "Odznaki", nazwaIkony: "medal" },
+  { id: "rekordy", tekst: "Rekordy", nazwaIkony: "korona" },
+  { id: "profil", tekst: "Profil", nazwaIkony: "osoba" },
+];
 const NAZWY_KOLOROW = { morski: "morski", koralowy: "koralowy", sloneczny: "słoneczny", sliwkowy: "śliwkowy", lesny: "leśny", niebieski: "niebieski" };
 
 function awatar(profil, rozmiar = null) {
@@ -109,6 +120,7 @@ const GRY = [
 ];
 
 export function ekranPostepy(dane, odswiezWszystko) {
+  const wybranePodzakladki = new Map();
   const element = el("section", { class: "ekran", id: "ekran-postepy", hidden: true });
   document.getElementById("tresc").append(element);
 
@@ -157,7 +169,7 @@ export function ekranPostepy(dane, odswiezWszystko) {
     );
   }
 
-  function zbuduj() {
+  function zbuduj(zakladka = "wyniki") {
     const p = postep.profil();
     const dzis = postep.dzis();
     const r = ranga(p.punkty);
@@ -187,12 +199,12 @@ export function ekranPostepy(dane, odswiezWszystko) {
     const tygodniowy = el("div", { class: "panel" }, el("div", { class: "panel-naglowek" }, el("h2", {}, "Ostatnie 7 dni"), el("span", { class: "cichy-tekst" }, `cel: ${p.ustawienia.celDnia} pkt`)), wykresTygodnia(p, dzis));
 
     const ramka = el("div", { class: "gryf-ramka mapa" });
-    const gryf = zbudujGryf(ramka, dane, { etykieta: "Mapa opanowania gryfu" });
+    const gryf = zbudujGryf(ramka, dane, { etykieta: "Mapa opanowania gryfu", pion: czyPion() });
     gryf.pokazMape((m) => {
       const s = p.umiejetnosci[`miejsce:${m.struna}-${m.prog}`];
       return s ? opanowanie(s) : null;
     });
-    const mapaGryfu = el("div", { class: "panel" }, el("div", { class: "panel-naglowek" }, el("h2", {}, "Mapa gryfu")), legendaMapy(), ramka);
+    const mapaGryfu = el("div", { class: "panel panel-wypelnij" }, el("div", { class: "panel-naglowek" }, el("h2", {}, "Mapa gryfu")), legendaMapy(), ramka);
 
     const sluch = el(
       "div",
@@ -223,23 +235,34 @@ export function ekranPostepy(dane, odswiezWszystko) {
         : el("p", { class: "cichy-tekst" }, "Nic nie czeka na powtórkę. Zagraj nowy quiz, żeby odkryć więcej.")
     );
 
+    // Opis odznaki otwiera się po dotknięciu, żeby siatka zmieściła się na jednym ekranie.
     const odznaki = el(
       "div",
-      { class: "panel" },
+      { class: "panel panel-wypelnij" },
       el("div", { class: "panel-naglowek" }, el("h2", {}, "Odznaki"), el("span", { class: "cichy-tekst" }, `${zdobyte} z ${ODZNAKI.length}`)),
       el(
         "div",
         { class: "odznaki" },
         ODZNAKI.map((o) =>
           el(
-            "div",
-            { class: p.odznaki[o.id] ? "odznaka zdobyta" : "odznaka" },
-            el("span", { class: "medalion" }, ikona(p.odznaki[o.id] ? o.ikona : "klodka")),
-            el("strong", {}, o.nazwa),
-            el("span", {}, o.opis)
+            "button",
+            {
+              type: "button",
+              class: p.odznaki[o.id] ? "odznaka zdobyta bez-wcisniecia" : "odznaka bez-wcisniecia",
+              "aria-label": `${o.nazwa}${p.odznaki[o.id] ? ", zdobyta" : ", jeszcze nie"}. ${o.opis}`,
+              onclick: () =>
+                okno({
+                  tytul: o.nazwa,
+                  tresc: [el("p", {}, o.opis), el("p", { class: "cichy-tekst" }, p.odznaki[o.id] ? "Zdobyta!" : "Jeszcze przed Tobą.")],
+                  przyciski: [{ tekst: "OK", wartosc: true, glowny: true }],
+                }),
+            },
+            el("span", { class: "medalion", "aria-hidden": "true" }, ikona(p.odznaki[o.id] ? o.ikona : "klodka")),
+            el("strong", { "aria-hidden": "true" }, o.nazwa)
           )
         )
-      )
+      ),
+      el("p", { class: "cichy-tekst podpowiedz-odznak" }, "Dotknij odznaki, żeby zobaczyć, za co jest.")
     );
 
     const rekordy = el(
@@ -460,23 +483,70 @@ export function ekranPostepy(dane, odswiezWszystko) {
       )
     );
 
+    const naZmiane = () => {
+      history.replaceState(null, "", `#postepy/${glowne.biezaca()}`);
+      zaplanujDopasowanie(true);
+    };
+    // Wybrana podzakładka zostaje po przebudowie ekranu (np. po zmianie ustawienia).
+    const pod = (opcje, panele, etykieta) => {
+      const z = zestawZakladek({
+        opcje,
+        wartosc: wybranePodzakladki.get(etykieta) || opcje[0].id,
+        panele,
+        etykieta,
+        klasa: "male",
+        naZmiane: (id) => {
+          wybranePodzakladki.set(etykieta, id);
+          zaplanujDopasowanie(true);
+        },
+      });
+      return [z.przelacznik, ...z.panele];
+    };
+    const glowne = zestawZakladek({
+      opcje: ZAKLADKI_POSTEPOW,
+      wartosc: zakladka,
+      etykieta: "Postępy",
+      klasa: "zwarty",
+      naZmiane,
+      panele: {
+        wyniki: [podsumowanie, tygodniowy, powtorka],
+        mapy: pod(
+          [
+            { id: "gryf", tekst: "Gryf" },
+            { id: "nuty", tekst: "Nuty i słuch" },
+          ],
+          { gryf: [mapaGryfu], nuty: [mapaNutPanel] },
+          "Rodzaj mapy"
+        ),
+        odznaki: [odznaki],
+        rekordy: pod(
+          [
+            { id: "quizy", tekst: "Quizy" },
+            { id: "gry", tekst: "Gry i gitara" },
+          ],
+          { quizy: [rekordy], gry: [rekordyGier] },
+          "Rodzaj rekordów"
+        ),
+        profil: pod(
+          [
+            { id: "profile", tekst: "Profile" },
+            { id: "ustawienia", tekst: "Ustawienia" },
+            { id: "kopia", tekst: "Kopia" },
+          ],
+          { profile: [profile], ustawienia: [ustawienia], kopia: [kopia] },
+          "Profil i ustawienia"
+        ),
+      },
+    });
+
     element.replaceChildren(
       naglowekEkranu({
         tytul: p.imie ? `Postępy: ${p.imie}` : "Postępy",
-        podtytul: "Wszystko, co już udało się opanować, w jednym miejscu.",
-        akcje: el("button", { type: "button", class: "bez-druku", onclick: () => window.print() }, ikona("druk"), "Drukuj"),
+        akcje: el("button", { type: "button", class: "bez-druku ikonowy cichy", "aria-label": "Drukuj postępy", onclick: () => window.print() }, ikona("druk")),
       }),
       el("p", { class: "tylko-druk" }, `Wydruk z dnia ${dzis}`),
-      podsumowanie,
-      el("div", { class: "dwie-kolumny" }, tygodniowy, powtorka),
-      mapaGryfu,
-      mapaNutPanel,
-      odznaki,
-      rekordy,
-      rekordyGier,
-      profile,
-      ustawienia,
-      kopia
+      glowne.przelacznik,
+      ...glowne.panele
     );
   }
 
@@ -484,8 +554,9 @@ export function ekranPostepy(dane, odswiezWszystko) {
     id: "postepy",
     tytul: "Postępy",
     element,
-    wejdz() {
-      zbuduj();
+    wejdz(parametry) {
+      const zakladka = ZAKLADKI_POSTEPOW.some((z) => z.id === parametry[0]) ? parametry[0] : "wyniki";
+      zbuduj(zakladka);
     },
     wyjdz() {},
   };

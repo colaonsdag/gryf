@@ -1,4 +1,4 @@
-// Wspólne elementy interfejsu: nagłówek ekranu, kafel, pasek postępu, wybór trudności,
+// Wspólne elementy interfejsu: nagłówek ekranu, kafle, zakładki, pasek postępu, wybór trudności,
 // okienka nagród, konfetti, „+N punktów”, okno dialogowe.
 
 import { el, svg } from "./dom.js";
@@ -21,17 +21,74 @@ export function naglowekEkranu({ tytul, podtytul = null, wstecz = null, akcje = 
   );
 }
 
-// href albo onclick; odcien: klucz kolorystyki kafla (sluch, nuty, gryf, progi, powtorka, poznaj, narzedzie)
-export function kafel({ tytul, opis, nazwaIkony, href = null, onclick = null, znaczek = null, odcien = null }) {
+// Przełącznik zakładek w obrębie ekranu (zamiast przewijania długiej strony).
+// opcje: [{ id, tekst, nazwaIkony? }]; zmien(id) wołane po wyborze innej zakładki.
+export function przelacznik({ opcje, wartosc, zmien, etykieta, klasa = "" }) {
+  const grupa = el("div", { class: `zakladki-ekranu ${klasa}`.trim(), role: "tablist", "aria-label": etykieta });
+  for (const o of opcje) {
+    const wybrana = o.id === wartosc;
+    grupa.append(
+      el(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          class: "bez-wcisniecia",
+          "data-zakladka-ekranu": o.id,
+          "aria-selected": wybrana ? "true" : "false",
+          tabindex: wybrana ? "0" : "-1",
+          onclick: (e) => {
+            if (e.currentTarget.getAttribute("aria-selected") !== "true") zmien(o.id);
+          },
+          onkeydown: (e) => {
+            const i = opcje.indexOf(o);
+            const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+            if (!d) return;
+            e.preventDefault();
+            zmien(opcje[(i + d + opcje.length) % opcje.length].id);
+          },
+        },
+        o.nazwaIkony ? ikona(o.nazwaIkony) : null,
+        el("span", {}, o.tekst)
+      )
+    );
+  }
+  return grupa;
+}
+
+// Zakładki z panelami w jednym ekranie: przełączanie bez przebudowy, tylko ukrywanie paneli.
+// panele: { id: [węzły] }. naZmiane(id) po każdej zmianie (np. zapis adresu, ponowne dopasowanie).
+export function zestawZakladek({ opcje, wartosc, panele, etykieta, naZmiane = () => {}, klasa = "" }) {
+  let biezaca = opcje.some((o) => o.id === wartosc) ? wartosc : opcje[0].id;
+  const elementyPaneli = new Map();
+  const przelacz = przelacznik({ opcje, wartosc: biezaca, zmien: (id) => ustaw(id, true), etykieta, klasa });
+  for (const o of opcje) {
+    const panel = el("div", { class: "panel-zakladki", role: "tabpanel", "aria-label": o.tekst, "data-panel": o.id, hidden: o.id !== biezaca }, panele[o.id] || []);
+    elementyPaneli.set(o.id, panel);
+  }
+  function ustaw(id, zFokusem) {
+    biezaca = id;
+    for (const b of przelacz.querySelectorAll("[role=tab]")) {
+      const tak = b.dataset.zakladkaEkranu === id;
+      b.setAttribute("aria-selected", tak ? "true" : "false");
+      b.setAttribute("tabindex", tak ? "0" : "-1");
+      if (tak && zFokusem) b.focus({ preventScroll: true });
+    }
+    for (const [pid, panel] of elementyPaneli) panel.hidden = pid !== id;
+    naZmiane(id);
+  }
+  return { przelacznik: przelacz, panele: [...elementyPaneli.values()], ustaw, biezaca: () => biezaca };
+}
+
+// Duży przycisk-kafel na ekranach wyboru: ikona, tytuł i krótki dopisek w jednej linii.
+export function przyciskKafel({ tytul, opis = null, nazwaIkony, href = null, onclick = null, odcien = null, znaczek = null, glowny = false, etykieta = null }) {
   const tresc = [
     el("span", { class: "kafel-ikona" }, ikona(nazwaIkony)),
-    el("span", { class: "kafel-tytul" }, tytul),
-    el("span", { class: "kafel-opis" }, opis),
+    el("span", { class: "kafel-teksty" }, el("span", { class: "kafel-tytul" }, tytul), opis ? el("span", { class: "kafel-opis" }, opis) : null),
     znaczek ? el("span", { class: "kafel-znaczek" }, znaczek) : null,
   ];
-  return href
-    ? el("a", { class: "kafel", href, "data-odcien": odcien }, tresc)
-    : el("button", { type: "button", class: "kafel", "data-odcien": odcien, onclick }, tresc);
+  const atrybuty = { class: glowny ? "przycisk-kafel glowny-kafel" : "przycisk-kafel", "data-odcien": odcien, "aria-label": etykieta };
+  return href ? el("a", { ...atrybuty, href }, tresc) : el("button", { ...atrybuty, type: "button", onclick }, tresc);
 }
 
 export function pasekPostepu(procent, etykieta) {

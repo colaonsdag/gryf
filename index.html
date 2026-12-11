@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://colaonsdag.github.io">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef1f6">
 <meta name="description" content="Gryf: nauka gryfu gitary i czytania nut. Quizy, ćwiczenia, stroik i metronom.">
@@ -39,8 +39,8 @@
       <a href="#stroik"><svg class="ikona-ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V9"/><path d="M9 3 V8 A3 3 0 0 0 15 8 V3"/><path d="M12 11 V21"/><path d="M9 21 H15"/></svg>Stroik</a>
       <a href="#metronom" aria-current="page"><svg class="ikona-ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21 L10.5 3 H13.5 L16 21 Z"/><path d="M7 21 H17"/><path d="M12 16 L17 6"/><path d="M9.5 12 H14.5"/></svg>Metronom</a>
     </nav>
-    <div class="dwie-kolumny">
-      <div class="karta">
+    <div class="uklad-narzedzia">
+      <div class="karta karta-tempa">
         <div class="tempo-duze">
           <output id="tempo-wartosc" for="tempo-suwak tempo-pole">90</output>
           <span class="jednostka">uderzeń na minutę</span>
@@ -54,16 +54,16 @@
           <button type="button" id="tempo-plus1" aria-label="Przyspiesz o 1">+1</button>
           <button type="button" id="tempo-plus5" aria-label="Przyspiesz o 5">+5</button>
         </div>
-        <div class="rzad">
-          <button type="button" id="wystukaj">Wystukaj</button>
-          <span class="podpowiedz">Stukaj w rytmie, a tempo się ustawi.</span>
-        </div>
       </div>
-      <div class="karta">
+      <div class="karta karta-taktu">
         <div id="kolka" class="kolka" aria-hidden="true"></div>
-        <button type="button" id="start" class="glowny duzy" aria-pressed="false">Start</button>
         <p id="metronom-komunikat" class="komunikat-metronomu" role="status"></p>
-        <div class="rzad">
+        <div class="rzad rzad-startu">
+          <button type="button" id="wystukaj" aria-describedby="podpowiedz-wystukaj">Wystukaj</button>
+          <button type="button" id="start" class="glowny duzy" aria-pressed="false">Start</button>
+        </div>
+        <p class="podpowiedz" id="podpowiedz-wystukaj">„Wystukaj”: stukaj w rytmie, a tempo się ustawi.</p>
+        <div class="rzad ustawienia-taktu">
           <label class="pole-opis">Uderzeń w takcie
             <select id="uderzenia">
               <option value="1">1</option>
@@ -75,7 +75,7 @@
               <option value="7">7</option>
             </select>
           </label>
-          <label class="pole-opis">Podział uderzenia
+          <label class="pole-opis">Podział
             <select id="podzial">
               <option value="1" selected>bez podziału</option>
               <option value="2">na 2, ósemki</option>
@@ -87,7 +87,6 @@
         <label class="przelacznik"><input type="checkbox" id="akcent" checked> Akcent na pierwszym uderzeniu</label>
       </div>
     </div>
-  
   </section>
   <section class="ekran" id="ekran-stroik" aria-labelledby="tytul-stroik" hidden>
     <h1 class="dla-czytnika" id="tytul-stroik">Stroik</h1>
@@ -95,30 +94,30 @@
       <a href="#stroik" aria-current="page"><svg class="ikona-ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V9"/><path d="M9 3 V8 A3 3 0 0 0 15 8 V3"/><path d="M12 11 V21"/><path d="M9 21 H15"/></svg>Stroik</a>
       <a href="#metronom"><svg class="ikona-ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21 L10.5 3 H13.5 L16 21 Z"/><path d="M7 21 H17"/><path d="M12 16 L17 6"/><path d="M9.5 12 H14.5"/></svg>Metronom</a>
     </nav>
-    <div class="dwie-kolumny">
-      <div class="karta">
-        <div class="rzad">
-          <button type="button" id="mikrofon" class="glowny" aria-pressed="false">Włącz mikrofon</button>
-          <button type="button" id="posluchaj">Posłuchaj</button>
-        </div>
-        <p id="stroik-komunikat" class="komunikat-stroika" role="status">Włącz mikrofon i zagraj strunę. Do strojenia ze słuchu wybierz strunę i naciśnij Posłuchaj.</p>
-        <div id="struny-stroika" class="struny-stroika" role="group" aria-label="Struny od szóstej do pierwszej"></div>
-        <div class="rzad">
-          <button type="button" id="tryb-auto" aria-pressed="true">Sam rozpoznaj strunę</button>
-          <div class="a4">
-            <span id="a4-opis">Wysokość a¹ (Hz)</span>
-            <button type="button" id="a4-minus" aria-label="Obniż a¹ o 1 Hz">−</button>
-            <input type="number" id="a4-pole" inputmode="numeric" min="430" max="450" step="1" value="440" aria-labelledby="a4-opis">
-            <button type="button" id="a4-plus" aria-label="Podnieś a¹ o 1 Hz">+</button>
-          </div>
-        </div>
-      </div>
+    <div class="uklad-narzedzia">
       <div class="karta wskazowka-karta">
         <p id="stroik-cel" class="stroik-cel">Zagraj strunę</p>
         <div id="wskazowka" class="wskazowka"></div>
         <p id="stroik-centy" class="stroik-centy"></p>
         <p id="stroik-wynik" class="stroik-wynik" role="status" aria-live="polite"></p>
         <p id="stroik-wszystkie" class="stroik-wszystkie" hidden>Wszystkie struny nastrojone</p>
+      </div>
+      <div class="karta karta-strun">
+        <div id="struny-stroika" class="struny-stroika" role="group" aria-label="Struny od szóstej do pierwszej"></div>
+        <p id="stroik-komunikat" class="komunikat-stroika" role="status">Włącz mikrofon i zagraj strunę. Do strojenia ze słuchu wybierz strunę i naciśnij Posłuchaj.</p>
+        <div class="rzad rzad-startu">
+          <button type="button" id="mikrofon" class="glowny" aria-pressed="false">Włącz mikrofon</button>
+          <button type="button" id="posluchaj">Posłuchaj</button>
+        </div>
+        <div class="rzad ustawienia-stroika">
+          <button type="button" id="tryb-auto" aria-pressed="true">Sam rozpoznaj strunę</button>
+          <div class="a4">
+            <span id="a4-opis">a¹ (Hz)</span>
+            <button type="button" id="a4-minus" aria-label="Obniż a¹ o 1 Hz">−</button>
+            <input type="number" id="a4-pole" inputmode="numeric" min="430" max="450" step="1" value="440" aria-labelledby="a4-opis">
+            <button type="button" id="a4-plus" aria-label="Podnieś a¹ o 1 Hz">+</button>
+          </div>
+        </div>
       </div>
     </div>
   

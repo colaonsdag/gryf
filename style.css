@@ -86,7 +86,6 @@
   --cien-3: 0 8px 18px rgb(23 33 58 / 12%), 0 24px 60px rgb(23 33 58 / 16%);
   --ruch: 180ms;
   --sprezyna: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --pasek-dol: 74px;
 }
 
 [data-motyw="scena"] {
@@ -123,9 +122,16 @@ html {
   touch-action: manipulation;
 }
 
+/* Aplikacja zawsze zajmuje dokładnie jeden ekran: strona nigdy się nie przewija. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
-  min-height: 100dvh;
   background: var(--tlo);
   color: var(--tekst);
   font-family: var(--czcionka);
@@ -160,10 +166,10 @@ h3,
 }
 
 h1 {
-  font-size: clamp(1.8rem, 1.3rem + 2vw, 2.5rem);
+  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.2rem);
 }
 h2 {
-  font-size: 1.45rem;
+  font-size: 1.3rem;
 }
 h3 {
   font-size: 1.15rem;
@@ -196,43 +202,50 @@ a {
   border-radius: 6px;
 }
 
-/* ——— Szkielet ——— */
+/* ——— Szkielet: pasek u góry, ekran pośrodku, nawigacja na dole (na komputerze z boku) ——— */
 
 .aplikacja {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  min-height: 100dvh;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.tresc-obszar {
+  grid-row: 1;
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
 }
 
 .gorny-pasek {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-  background: color-mix(in srgb, var(--tlo) 86%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  gap: 8px;
+  padding: calc(6px + env(safe-area-inset-top)) 14px 4px;
 }
 
 .marka {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   color: var(--tekst);
   font-family: var(--czcionka-tytul);
-  font-size: 1.45rem;
+  font-size: 1.3rem;
   font-weight: 800;
   letter-spacing: -0.03em;
   text-decoration: none;
 }
 
 .marka .gryfek {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
 }
 
 .pasek-odstep {
@@ -242,9 +255,9 @@ a {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 12px;
+  gap: 5px;
+  min-height: 32px;
+  padding: 3px 11px;
   border-radius: 999px;
   background: var(--powierzchnia);
   box-shadow: var(--cien-1);
@@ -254,8 +267,8 @@ a {
 }
 
 .chip .ikona-ui {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
 }
 
 .chip-punkty .ikona-ui {
@@ -276,8 +289,8 @@ a {
 .awatar {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border: 0;
   border-radius: 50%;
   background: var(--kolor-profilu, var(--k7));
@@ -295,12 +308,12 @@ a {
 .awatar[data-kolor="niebieski"] { --kolor-profilu: #2f63d0; }
 
 .nawigacja {
-  position: fixed;
-  inset: auto 0 0 0;
+  grid-row: 2;
+  grid-column: 1;
   z-index: 30;
   display: grid;
   grid-template-columns: repeat(var(--zakladek, 5), 1fr);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
   background: var(--powierzchnia);
   box-shadow: 0 -1px 0 var(--linia), 0 -8px 24px rgb(23 33 58 / 6%);
 }
@@ -310,11 +323,11 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 56px;
+  gap: 1px;
+  min-height: 52px;
   border-radius: var(--r-maly);
   color: var(--cichy);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 800;
   text-decoration: none;
   -webkit-user-select: none;
@@ -322,8 +335,8 @@ a {
 }
 
 .nawigacja .ikona-ui {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   padding: 2px 14px;
   box-sizing: content-box;
   border-radius: 999px;
@@ -343,18 +356,30 @@ a {
   color: #17213a;
 }
 
+/* Obszar ekranu: stały, bez przewijania. Ekran wypełnia go w całości; dopasuj.js zmniejsza
+   zawartość, gdy się nie mieści. */
 .tresc {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 8px 16px calc(var(--pasek-dol) + 28px + env(safe-area-inset-bottom));
-  min-width: 0;
+  overflow: hidden;
 }
 
 .ekran {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overflow: clip;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
+  padding: 6px 16px 12px;
 }
 
 .ekran-wejscie {
@@ -364,27 +389,23 @@ a {
 @keyframes wejscie {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
 }
 
 @media (min-width: 900px) {
   .aplikacja {
-    grid-template-columns: 248px minmax(0, 1fr);
-    grid-template-rows: 1fr;
+    grid-template-columns: 236px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
   .gorny-pasek {
-    padding: 18px 32px 6px;
+    padding: 14px 32px 4px;
   }
   .gorny-pasek .marka {
     display: none;
   }
   .nawigacja {
-    position: sticky;
-    top: 0;
     grid-column: 1;
-    grid-row: 1 / span 2;
-    height: 100dvh;
+    grid-row: 1;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -415,17 +436,13 @@ a {
     grid-column: 2;
     grid-row: 1;
   }
-  .tresc {
-    padding: 8px 32px 48px;
+  .ekran {
+    padding: 8px 32px 24px;
   }
 }
 
 .nawigacja .marka-boczna {
   display: none;
-}
-
-.gryf-ramka.mapa .gryf {
-  min-width: 0;
 }
 
 /* ——— Przyciski i pola ——— */
@@ -580,8 +597,8 @@ input[type="checkbox"] {
 .karta,
 .panel {
   min-width: 0;
-  padding: 20px;
-  border-radius: var(--r-duzy);
+  padding: 14px 16px;
+  border-radius: 22px;
   background: var(--powierzchnia);
   box-shadow: var(--cien-1);
 }
@@ -597,7 +614,7 @@ input[type="checkbox"] {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .panel-naglowek h2 {
@@ -616,56 +633,29 @@ input[type="checkbox"] {
 }
 
 .naglowek-ekranu {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-top: 4px;
+  gap: 10px;
+  min-height: 44px;
 }
 
 .naglowek-ekranu .teksty {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 1px;
+  min-width: 0;
+}
+
+.naglowek-ekranu h1 {
+  font-size: clamp(1.4rem, 1.15rem + 1.2vw, 2rem);
 }
 
 .naglowek-ekranu .podtytul {
   color: var(--cichy);
+  font-size: 0.9rem;
   font-weight: 600;
-}
-
-.siatka-kafli {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 14px;
-}
-
-.kafel {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto 1fr;
-  column-gap: 14px;
-  row-gap: 2px;
-  align-items: start;
-  min-height: 96px;
-  padding: 16px;
-  border: 0;
-  border-radius: var(--r-sredni);
-  background: var(--powierzchnia);
-  box-shadow: var(--cien-1);
-  color: var(--tekst);
-  font-weight: 600;
-  text-align: left;
-  text-decoration: none;
-  transition: transform var(--ruch) var(--sprezyna), box-shadow var(--ruch);
-}
-
-.kafel:hover {
-  box-shadow: var(--cien-2);
-}
-
-.kafel:active {
-  transform: scale(0.98);
+  line-height: 1.3;
 }
 
 .kafel-ikona {
@@ -812,52 +802,6 @@ input[type="checkbox"] {
 
 /* ——— Start ——— */
 
-.powitanie {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 4px 16px;
-  padding: 22px;
-  border-radius: var(--r-duzy);
-  background:
-    radial-gradient(140% 120% at 100% 0%, rgb(245 184 46 / 22%) 0%, transparent 55%),
-    var(--powierzchnia);
-  box-shadow: var(--cien-1);
-}
-
-.powitanie .gryfek {
-  grid-row: span 2;
-  width: 104px;
-  height: 104px;
-}
-
-.powitanie h1 {
-  font-size: clamp(1.6rem, 1.1rem + 2vw, 2.3rem);
-}
-
-.powitanie p {
-  color: var(--cichy);
-  font-weight: 600;
-}
-
-.siatka-startu {
-  display: grid;
-  gap: 16px;
-}
-
-@media (min-width: 760px) {
-  .siatka-startu {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  }
-}
-
-.cel-dnia {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 18px;
-}
-
 .rozeta {
   width: 132px;
   height: 132px;
@@ -903,12 +847,6 @@ input[type="checkbox"] {
   fill: #e8c486;
   font-size: 10px;
   font-weight: 800;
-}
-
-.cel-dnia .teksty {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
 .statystyki {
@@ -991,42 +929,6 @@ input[type="checkbox"] {
 
 .sekcja > h2 {
   font-size: 1.2rem;
-}
-
-.karta-quizu {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  border-radius: var(--r-duzy);
-  background: var(--powierzchnia);
-  box-shadow: var(--cien-1);
-}
-
-.karta-quizu .gora-karty {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.karta-quizu .rekord {
-  color: var(--cichy);
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.obrazek {
-  display: grid;
-  place-items: center;
-  height: 112px;
-  overflow: hidden;
-  border-radius: var(--r-sredni);
-  background: var(--powierzchnia-2);
-}
-
-.obrazek svg {
-  max-width: 100%;
-  max-height: 112px;
 }
 
 .fala {
@@ -1295,8 +1197,9 @@ input[type="checkbox"] {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 28px 20px;
+  gap: 10px;
+  margin-block: auto;
+  padding: 18px 16px;
   border-radius: var(--r-duzy);
   background: var(--powierzchnia);
   box-shadow: var(--cien-2);
@@ -1304,13 +1207,13 @@ input[type="checkbox"] {
 }
 
 .podsumowanie .gryfek {
-  width: 132px;
-  height: 132px;
+  width: clamp(64px, 13vh, 120px);
+  height: clamp(64px, 13vh, 120px);
 }
 
 .wynik-duzy {
   font-family: var(--czcionka-tytul);
-  font-size: clamp(3rem, 2rem + 4vw, 4.5rem);
+  font-size: clamp(2.6rem, 1.8rem + 3vw, 4rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -1347,10 +1250,14 @@ input[type="checkbox"] {
 
 /* ——— Gryf (SVG) ——— */
 
+/* Gryf zawsze mieści się w ramce: ramka może rosnąć w kolumnie flex, rysunek skaluje się do niej. */
 .gryf-ramka {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
+  min-height: 0;
+  overflow: hidden;
   border-radius: var(--r-sredni);
   -webkit-user-select: none;
   user-select: none;
@@ -1360,15 +1267,17 @@ input[type="checkbox"] {
 .gryf {
   display: block;
   width: 100%;
-  min-width: 720px;
+  max-width: 100%;
+  max-height: 100%;
   height: auto;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
-.gryf-zwarty {
-  min-width: 0;
+.gryf-pion {
+  width: auto;
+  height: 100%;
 }
 
 .gryf .numer-progu,
@@ -1580,9 +1489,11 @@ input[type="checkbox"] {
 /* ——— Narzędzia: przełącznik ——— */
 
 .przelacznik-narzedzi {
+  flex: none;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
+  width: 100%;
   max-width: 420px;
   padding: 4px;
   border-radius: 16px;
@@ -1594,7 +1505,7 @@ input[type="checkbox"] {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 48px;
+  min-height: 42px;
   border-radius: 12px;
   color: var(--cichy);
   font-weight: 800;
@@ -1632,7 +1543,7 @@ input[type="checkbox"] {
 .tempo-duze output {
   grid-row: span 2;
   font-family: var(--czcionka-tytul);
-  font-size: clamp(5rem, 3rem + 8vw, 8.5rem);
+  font-size: clamp(4.2rem, 2.6rem + 7vw, 7.5rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
@@ -1641,7 +1552,7 @@ input[type="checkbox"] {
 
 .nazwa-tempa {
   font-family: var(--czcionka-tytul);
-  font-size: 1.8rem;
+  font-size: 1.6rem;
   font-weight: 700;
 }
 
@@ -1659,14 +1570,14 @@ input[type="checkbox"] {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 14px;
-  min-height: 110px;
+  gap: 12px;
+  min-height: 64px;
   -webkit-user-select: none;
   user-select: none;
 }
 
 .kolko {
-  flex: 0 1 58px;
+  flex: 0 1 48px;
   aspect-ratio: 1;
   border: 4px solid var(--linia);
   border-radius: 50%;
@@ -1685,8 +1596,9 @@ input[type="checkbox"] {
 }
 
 #start {
-  min-height: 84px;
-  font-size: 1.7rem;
+  flex: 2;
+  min-height: 64px;
+  font-size: 1.5rem;
 }
 
 #start[aria-pressed="true"] {
@@ -1714,8 +1626,8 @@ input[type="checkbox"] {
 
 .struna-przycisk {
   flex-direction: column;
-  gap: 4px;
-  min-height: 124px;
+  gap: 2px;
+  min-height: 74px;
   padding: 4px;
   border-radius: 16px;
 }
@@ -1728,7 +1640,7 @@ input[type="checkbox"] {
 
 .struna-etykieta {
   font-family: var(--czcionka-tytul);
-  font-size: 2.4rem;
+  font-size: 2rem;
   line-height: 1;
 }
 
@@ -1773,7 +1685,9 @@ input[type="checkbox"] {
 .komunikat-stroika {
   min-height: 2.6em;
   color: var(--cichy);
+  font-size: 0.88rem;
   font-weight: 600;
+  line-height: 1.3;
 }
 
 .a4 {
@@ -1795,18 +1709,25 @@ input[type="checkbox"] {
 
 .stroik-cel {
   font-family: var(--czcionka-tytul);
-  font-size: 1.7rem;
+  font-size: 1.5rem;
   font-weight: 700;
 }
 
+/* Wskazówka wypełnia wolne miejsce: rysunek nie wpływa na wysokość karty, tylko się do niej dopasowuje. */
 .wskazowka {
+  position: relative;
+  flex: 1 1 0;
   width: 100%;
+  min-height: 80px;
+  max-height: 230px;
 }
 
 .wskazowka-svg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  max-height: 250px;
+  height: 100%;
 }
 
 .podzialka,
@@ -1844,9 +1765,9 @@ input[type="checkbox"] {
 }
 
 .stroik-wynik {
-  min-height: 2.6em;
+  min-height: 1.3em;
   font-family: var(--czcionka-tytul);
-  font-size: 1.6rem;
+  font-size: 1.35rem;
   font-weight: 700;
 }
 
@@ -1914,52 +1835,56 @@ input[type="checkbox"] {
 
 .odznaki {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (min-width: 760px) {
+  .odznaki {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .odznaka {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 14px 8px;
-  border-radius: var(--r-sredni);
-  background: var(--powierzchnia-2);
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 0;
+  padding: 6px 2px;
+  border-radius: var(--r-maly);
+  background: transparent;
+  box-shadow: none;
+  color: var(--tekst);
   text-align: center;
 }
 
 .odznaka .medalion {
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: var(--tlo-2);
   color: var(--cichy);
 }
 
 .odznaka .medalion .ikona-ui {
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
 }
 
 .odznaka.zdobyta .medalion {
   background: radial-gradient(circle at 35% 30%, #ffe8a8, var(--zloto) 60%, #d18f0d);
-  box-shadow: 0 0 0 3px var(--powierzchnia), 0 0 0 5px var(--zloto);
+  box-shadow: 0 0 0 2px var(--powierzchnia), 0 0 0 4px var(--zloto);
   color: #5b3a00;
 }
 
 .odznaka strong {
-  font-size: 0.9rem;
-  line-height: 1.2;
-}
-
-.odznaka span {
-  color: var(--cichy);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.15;
 }
 
 .odznaka:not(.zdobyta) strong {
@@ -2212,12 +2137,31 @@ dialog.okno .gryfek {
   .konfetti {
     display: none !important;
   }
+  /* Na papierze nie ma jednego ekranu: treść płynie na kolejne strony, widać wszystkie zakładki. */
+  html,
+  body,
+  .aplikacja,
+  .tresc-obszar,
+  .tresc,
+  #tresc > .ekran:not([hidden]) {
+    position: static !important;
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    zoom: 1 !important;
+  }
   .aplikacja {
     display: block;
   }
   .tresc {
     max-width: none;
     padding: 0;
+  }
+  .zakladki-ekranu {
+    display: none !important;
+  }
+  .panel-zakladki[hidden] {
+    display: block !important;
   }
   .panel,
   .karta {
@@ -2295,9 +2239,9 @@ dialog.okno .gryfek {
   .w-rundzie .gorny-pasek {
     display: none;
   }
-  .w-rundzie .tresc {
+  .w-rundzie .ekran {
     padding-top: calc(10px + env(safe-area-inset-top));
-    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
   .w-rundzie .blok-pieciolinii {
     min-height: 118px;
@@ -2494,118 +2438,155 @@ dialog.okno .gryfek {
 
 .panel-dalej {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 16px;
-  margin-bottom: 18px;
+  gap: 2px 12px;
+  padding: 10px 12px 10px 10px;
   background: linear-gradient(120deg, var(--palisander) 0%, var(--palisander-2) 100%);
   color: var(--kosc);
 }
 
 .panel-dalej .gryfek {
-  grid-row: span 2;
-  width: 72px;
-  height: 72px;
+  width: 52px;
+  height: 52px;
+}
+
+.panel-dalej .teksty {
+  min-width: 0;
 }
 
 .panel-dalej .cichy-tekst {
+  overflow: hidden;
   color: color-mix(in srgb, var(--kosc) 72%, transparent);
+  font-size: 0.8rem;
   font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .panel-dalej h2 {
-  font-size: clamp(1.2rem, 1rem + 1vw, 1.5rem);
+  font-size: 1.1rem;
+  line-height: 1.15;
 }
 
 .panel-dalej .przycisk-a {
-  grid-column: 2;
-  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px;
 }
 
 .panel-dalej.ukonczona {
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
-@media (min-width: 700px) {
-  .panel-dalej {
-    grid-template-columns: auto 1fr auto;
+@media (max-width: 380px) {
+  .panel-dalej .przycisk-a .napis-przycisku {
+    display: none;
   }
   .panel-dalej .przycisk-a {
-    grid-column: 3;
-    grid-row: 1 / span 2;
+    padding: 0 12px;
   }
 }
 
-.rozdzialy {
+/* Spis rozdziałów: siatka kafli z numerem jak na ozdobnym znaczniku gryfu. */
+.siatka-rozdzialow {
+  flex: 1 1 auto;
   display: grid;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(64px, 96px);
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
 }
 
-.rozdzial {
-  padding: 18px 18px 14px;
-  border-radius: var(--r-duzy);
+@media (min-width: 760px) {
+  .siatka-rozdzialow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.kafel-rozdzialu {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 18px;
   background: var(--powierzchnia);
   box-shadow: var(--cien-1);
+  color: var(--tekst);
+  text-decoration: none;
+  transition: transform var(--ruch) var(--sprezyna);
 }
 
-.rozdzial-naglowek {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 14px;
+.kafel-rozdzialu:active {
+  transform: scale(0.97);
 }
 
-.rozdzial-naglowek h2 {
-  font-size: 1.25rem;
+.kafel-rozdzialu .teksty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
-.rozdzial-naglowek p {
-  color: var(--cichy);
-  font-weight: 600;
+.kafel-rozdzialu strong {
+  font-family: var(--czcionka-tytul);
+  font-size: 0.98rem;
+  line-height: 1.15;
+}
+
+.kafel-rozdzialu .pasek-postepu {
+  height: 6px;
+}
+
+.kafel-rozdzialu .gwiazdki {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+}
+
+.kafel-rozdzialu .gwiazdki .ikona-ui {
+  width: 12px;
+  height: 12px;
 }
 
 .rozdzial-numer {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
   background: var(--palisander);
   color: var(--zloto);
   font-family: var(--czcionka-tytul);
-  font-size: 1.6rem;
+  font-size: 1.35rem;
   font-weight: 800;
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 25%);
 }
 
-.rozdzial.zaliczony .rozdzial-numer {
+.rozdzial-numer .ikona-ui {
+  width: 20px;
+  height: 20px;
+}
+
+.kafel-rozdzialu.zaliczony .rozdzial-numer {
   background: var(--zloto);
   color: var(--palisander);
 }
 
-.rozdzial.zamkniety {
+.kafel-rozdzialu.zamkniety {
   background: var(--powierzchnia-2);
   box-shadow: none;
+  color: var(--cichy);
 }
 
-.rozdzial.zamkniety .rozdzial-numer {
+.kafel-rozdzialu.zamkniety .rozdzial-numer {
   background: var(--tlo-2);
   color: var(--cichy);
   box-shadow: none;
-}
-
-.rozdzial.zamkniety h2 {
-  color: var(--cichy);
-}
-
-.rozdzial-klodka {
-  margin-top: 10px;
-  color: var(--cichy);
-  font-size: 0.92rem;
-  font-weight: 700;
 }
 
 .rozdzial-postep {
@@ -2613,26 +2594,28 @@ dialog.okno .gryfek {
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 12px;
-  margin: 14px 0 6px;
   color: var(--cichy);
   font-size: 0.9rem;
   font-weight: 800;
 }
 
-/* Lekcje jak perłowe znaczniki na strunie: pionowa struna łączy kolejne kroki rozdziału. */
-.lekcje-rozdzialu {
+/* Lekcje rozdziału jak perłowe znaczniki na strunie: pionowa struna łączy kolejne kroki. */
+.lista-lekcji {
   position: relative;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  flex: 1 1 auto;
+  display: grid;
+  grid-auto-rows: minmax(58px, 92px);
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
 }
 
-.lekcje-rozdzialu::before {
+.lista-lekcji::before {
   content: "";
   position: absolute;
-  top: 26px;
-  bottom: 26px;
-  left: 21px;
+  top: 30px;
+  bottom: 30px;
+  left: 33px;
   width: 3px;
   border-radius: 2px;
   background: linear-gradient(90deg, #b9bec7, #eef0f3 50%, #9aa0ab);
@@ -2641,35 +2624,39 @@ dialog.okno .gryfek {
 .lekcja-pozycja {
   position: relative;
   display: grid;
-  grid-template-columns: 46px 1fr;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  min-height: 56px;
-  padding: 6px 8px 6px 0;
-  border-radius: var(--r-maly);
+  min-height: 58px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 18px;
+  background: var(--powierzchnia);
+  box-shadow: var(--cien-1);
   color: var(--tekst);
   text-decoration: none;
 }
 
-.lekcja-pozycja:hover {
-  background: var(--powierzchnia-2);
+.lekcja-pozycja:active {
+  transform: scale(0.98);
 }
 
 .lekcja-pozycja .znacznik {
   display: grid;
   place-items: center;
   justify-self: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--kosc);
-  box-shadow: inset 0 0 0 2px #d9cfb6, 0 0 0 4px var(--powierzchnia);
+  box-shadow: inset 0 0 0 2px #d9cfb6;
   color: var(--palisander);
+  font-family: var(--czcionka-tytul);
+  font-weight: 800;
 }
 
 .lekcja-pozycja.zrobiona .znacznik {
   background: var(--zloto);
-  box-shadow: 0 0 0 4px var(--powierzchnia);
+  box-shadow: none;
 }
 
 .lekcja-pozycja .znacznik .ikona-ui {
@@ -2678,32 +2665,39 @@ dialog.okno .gryfek {
   stroke-width: 3;
 }
 
-.boss-pozycja .znacznik {
-  width: 38px;
-  height: 38px;
-  background: var(--palisander);
-  box-shadow: 0 0 0 4px var(--powierzchnia);
-  color: var(--zloto);
+.boss-pozycja {
+  background: linear-gradient(120deg, var(--palisander) 0%, var(--palisander-2) 100%);
+  color: var(--kosc);
 }
 
-.boss-pozycja.zrobiona .znacznik {
+.boss-pozycja .znacznik {
+  width: 40px;
+  height: 40px;
   background: var(--zloto);
+  box-shadow: none;
   color: var(--palisander);
 }
 
 .lekcja-pozycja .teksty {
   display: grid;
+  min-width: 0;
 }
 
 .lekcja-pozycja strong {
   font-family: var(--czcionka-tytul);
-  font-size: 1.05rem;
+  font-size: 1.02rem;
+  line-height: 1.2;
 }
 
 .lekcja-pozycja .teksty span {
   color: var(--cichy);
-  font-size: 0.9rem;
+  font-size: 0.84rem;
   font-weight: 600;
+  line-height: 1.3;
+}
+
+.boss-pozycja .teksty span {
+  color: color-mix(in srgb, var(--kosc) 75%, transparent);
 }
 
 .gwiazdki {
@@ -2937,16 +2931,16 @@ dialog.okno .gryfek {
 .znak-gry {
   display: grid;
   place-items: center;
-  width: 84px;
-  height: 84px;
-  border-radius: 26px;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
   background: var(--plomien);
   color: #fff;
 }
 
 .znak-gry .ikona-ui {
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  height: 36px;
 }
 
 .wstep-gry p {
@@ -3174,9 +3168,9 @@ dialog.okno .gryfek {
 .karta-trybu {
   display: grid;
   justify-items: start;
-  gap: 6px;
+  gap: 4px;
   min-height: 0;
-  padding: 16px;
+  padding: 12px 14px;
   border-radius: var(--r-sredni);
   text-align: left;
   box-shadow: inset 0 0 0 2px var(--linia), 0 3px 0 var(--linia);
@@ -3195,7 +3189,9 @@ dialog.okno .gryfek {
 
 .karta-trybu span {
   color: var(--cichy);
+  font-size: 0.88rem;
   font-weight: 600;
+  line-height: 1.3;
 }
 
 .rytm-postep {
@@ -3289,4 +3285,651 @@ dialog.okno .gryfek {
   .swiatla-taktu span {
     transition: none;
   }
+}
+
+/* ——— Ekrany wyboru (Start, Ćwicz, Akademia, Narzędzia): wszystko na jednym ekranie ——— */
+
+.ekran > * {
+  flex-shrink: 0;
+}
+
+.powitanie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.powitanie .gryfek {
+  flex: none;
+  width: 60px;
+  height: 60px;
+}
+
+.powitanie .teksty {
+  min-width: 0;
+}
+
+.powitanie h1 {
+  font-size: clamp(1.35rem, 1.1rem + 1.4vw, 2rem);
+}
+
+.powitanie p {
+  color: var(--cichy);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pasek-dnia {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  color: var(--tekst);
+  text-decoration: none;
+}
+
+.pasek-dnia .rozeta {
+  flex: none;
+  width: 66px;
+  height: 66px;
+}
+
+.pasek-dnia .teksty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.rzad-chipow,
+.ranga-linia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rzad-chipow strong {
+  font-family: var(--czcionka-tytul);
+  font-size: 1.1rem;
+}
+
+.rzad-chipow .chip {
+  min-height: 28px;
+  padding: 2px 10px;
+  font-size: 0.9rem;
+}
+
+.ranga-linia {
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.ranga-linia .cichy-tekst {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pasek-dnia .pasek-postepu {
+  height: 8px;
+}
+
+/* Siatka dużych przycisków: rośnie, żeby wypełnić ekran, ale nigdy go nie przekracza. */
+.siatka-wyboru {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(60px, 108px);
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+}
+
+@media (min-width: 760px) {
+  .siatka-wyboru {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.siatka-wyboru.jedna-kolumna {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 760px) {
+  .siatka-wyboru.jedna-kolumna {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.przycisk-kafel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--powierzchnia);
+  box-shadow: var(--cien-1), inset 0 -3px 0 var(--tlo-kafla, var(--tlo-2));
+  color: var(--tekst);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  transition: transform var(--ruch) var(--sprezyna), box-shadow var(--ruch);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.przycisk-kafel:active {
+  transform: scale(0.97);
+}
+
+.przycisk-kafel:hover {
+  box-shadow: var(--cien-2), inset 0 -3px 0 var(--tlo-kafla, var(--tlo-2));
+}
+
+.przycisk-kafel .kafel-ikona {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+
+.przycisk-kafel .kafel-ikona .ikona-ui {
+  width: 26px;
+  height: 26px;
+}
+
+.kafel-teksty {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.przycisk-kafel .kafel-tytul {
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+
+.przycisk-kafel .kafel-opis {
+  overflow: hidden;
+  color: var(--cichy);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.przycisk-kafel .kafel-znaczek {
+  top: 8px;
+  right: 8px;
+  padding: 1px 8px;
+  font-size: 0.72rem;
+}
+
+.przycisk-kafel.glowny-kafel {
+  min-height: 58px;
+  background: var(--zloto);
+  box-shadow: 0 3px 0 #d79a12, var(--cien-1);
+  color: var(--atrament);
+}
+
+[data-motyw="scena"] .przycisk-kafel.glowny-kafel {
+  color: #17213a;
+}
+
+.przycisk-kafel.glowny-kafel .kafel-ikona {
+  background: rgb(255 255 255 / 45%);
+  color: var(--atrament);
+}
+
+.przycisk-kafel.glowny-kafel .kafel-opis {
+  color: rgb(23 33 58 / 75%);
+}
+
+.przycisk-kafel.glowny-kafel .kafel-znaczek {
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  background: var(--atrament);
+  color: var(--na-atramencie);
+  font-size: 0.9rem;
+}
+
+.przycisk-kafel[aria-disabled="true"] {
+  opacity: 0.55;
+}
+
+.dodaj-do-ekranu {
+  align-self: center;
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: 0.88rem;
+}
+
+/* Zakładki wewnątrz ekranu */
+.zakladki-ekranu {
+  flex: none;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--tlo-2);
+}
+
+.zakladki-ekranu button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cichy);
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.zakladki-ekranu button .ikona-ui {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.zakladki-ekranu button[aria-selected="true"] {
+  background: var(--powierzchnia);
+  box-shadow: var(--cien-1);
+  color: var(--tekst);
+}
+
+.panel-zakladki {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.naglowek-z-poziomem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.naglowek-z-poziomem .wybor-trudnosci button {
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+
+.naglowek-z-poziomem .wybor-trudnosci .gwiazdki-trudnosci {
+  font-size: 0.75rem;
+}
+
+@media (min-width: 760px) {
+  .naglowek-z-poziomem {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .naglowek-z-poziomem .wybor-trudnosci {
+    min-width: 380px;
+  }
+}
+
+.zakladki-ekranu.male {
+  padding: 3px;
+  border-radius: 13px;
+}
+
+.zakladki-ekranu.male button {
+  min-height: 34px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 420px) {
+  .zakladki-ekranu.zwarty button {
+    flex-direction: column;
+    gap: 1px;
+    min-height: 46px;
+    padding: 3px 2px;
+    font-size: 0.74rem;
+  }
+}
+
+/* Panel, który wypełnia resztę ekranu (mapa gryfu, odznaki). */
+.panel-wypelnij {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.panel-wypelnij > .gryf-ramka {
+  flex: 1 1 auto;
+  min-height: 150px;
+}
+
+.podpowiedz-odznak {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+/* Stroik i metronom: górna karta rośnie, dolna z przyciskami trzyma się dołu ekranu (pod kciukiem). */
+.uklad-narzedzia {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.uklad-narzedzia > .karta {
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.wskazowka-karta,
+.karta-tempa {
+  flex: 1 1 auto;
+  justify-content: safe center;
+}
+
+.wskazowka-karta p {
+  margin: 0;
+}
+
+.stroik-centy {
+  min-height: 1.3em;
+}
+
+.rzad-startu {
+  flex-wrap: nowrap;
+}
+
+.rzad-startu > button {
+  flex: 1;
+}
+
+#mikrofon {
+  flex: 2;
+}
+
+.ustawienia-stroika {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.ustawienia-stroika #tryb-auto {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+
+.ustawienia-stroika .a4 {
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.ustawienia-stroika .a4 button,
+.ustawienia-stroika .a4 input {
+  min-height: 40px;
+}
+
+.ustawienia-stroika .a4 button {
+  min-width: 36px;
+  padding: 0 8px;
+}
+
+.ustawienia-stroika .a4 input[type="number"] {
+  width: 58px;
+}
+
+.karta-taktu .podpowiedz {
+  margin: -4px 0 0;
+  font-size: 0.8rem;
+}
+
+.ustawienia-taktu {
+  flex-wrap: nowrap;
+}
+
+.ustawienia-taktu .pole-opis {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+}
+
+.ustawienia-taktu select {
+  width: 100%;
+  min-height: 42px;
+}
+
+.kroki {
+  flex-wrap: nowrap;
+}
+
+.kroki button,
+.kroki input {
+  min-width: 0;
+  min-height: 44px;
+}
+
+.kroki input[type="number"] {
+  flex: 1.3;
+  width: 0;
+  text-align: center;
+}
+
+.karta-taktu .przelacznik {
+  font-size: 0.9rem;
+}
+
+@media (min-width: 760px) {
+  .uklad-narzedzia {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+}
+
+/* Poznaj gryf: gryf wypełnia ekran; na telefonie pionowy gryf z opisem obok. */
+.poznaj-uklad {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.poznaj-uklad > .gryf-ramka {
+  flex: 1 1 0;
+  min-height: 120px;
+}
+
+.poznaj-uklad > .info-miejsca {
+  flex: none;
+}
+
+.poznaj-uklad.pionowy {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.poznaj-uklad.pionowy > .gryf-ramka {
+  height: 100%;
+  min-height: 0;
+  max-width: 64vw;
+}
+
+.poznaj-uklad.pionowy > .info-miejsca {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 10px;
+  padding: 12px;
+}
+
+.poznaj-uklad.pionowy .info-miejsca .blok-pieciolinii {
+  min-height: 0;
+  padding: 6px;
+}
+
+/* ——— Rundy (quizy, gry, lekcje): stały układ na cały ekran ———
+   Pasek i pytanie u góry, scena (pięciolinia, gryf) wypełnia środek, odpowiedzi i informacja na dole. */
+
+.ekran > .quiz,
+.ekran > .lekcja {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.quiz {
+  gap: 8px;
+}
+
+.quiz > * {
+  flex: none;
+}
+
+.quiz-pytanie h2 {
+  font-size: clamp(1.15rem, 0.95rem + 1.2vw, 1.7rem);
+}
+
+.czas {
+  width: 48px;
+  height: 48px;
+}
+
+.quiz > .scena {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-height: 170px;
+}
+
+/* Rysunek wypełnia swój blok, ale nie wpływa na jego wysokość. */
+.quiz > .scena > .blok-pieciolinii,
+.quiz > .scena > .gryf-ramka {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+}
+
+.quiz > .scena > .blok-pieciolinii {
+  flex: 2 1 0;
+  min-height: 72px;
+}
+
+.quiz > .scena > .gryf-ramka {
+  flex: 3 1 0;
+  min-height: 92px;
+}
+
+.quiz > .scena > .blok-pieciolinii > svg,
+.quiz > .scena > .gryf-ramka > svg {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  max-width: none;
+  max-height: none;
+}
+
+.quiz > .scena.pionowa {
+  flex-direction: row-reverse;
+}
+
+.quiz > .scena.pionowa > .gryf-ramka {
+  flex: 3 1 0;
+}
+
+@media (min-width: 900px) {
+  .quiz > .scena {
+    flex-direction: row;
+  }
+  .quiz > .scena > .blok-pieciolinii {
+    flex: 1 1 0;
+  }
+  .quiz > .scena > .gryf-ramka {
+    flex: 2 1 0;
+  }
+}
+
+.odpowiedz {
+  min-height: 52px;
+}
+
+.duzo .odpowiedz {
+  min-height: 46px;
+}
+
+.quiz .informacja {
+  min-height: 62px;
+  padding: 8px 10px;
+  gap: 10px;
+}
+
+.quiz .informacja .gryfek {
+  width: 42px;
+  height: 42px;
+}
+
+.informacja .teksty strong {
+  font-size: 1.08rem;
+}
+
+.informacja .teksty span {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+.informacja-przyciski button {
+  min-height: 46px;
+  padding: 0 14px;
+}
+
+@media (max-width: 480px) {
+  .informacja-przyciski .napis-przycisku {
+    display: none;
+  }
+  .informacja-przyciski button:not(.glowny) {
+    min-width: 46px;
+    padding: 0 10px;
+  }
+}
+
+.podsumowanie h2 {
+  font-size: clamp(1.25rem, 1.05rem + 1vw, 1.7rem);
+}
+
+.podsumowanie > p {
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.podsumowanie .rzad {
+  justify-content: center;
+}
+
+.wskazowki li {
+  font-size: 0.9rem;
 }

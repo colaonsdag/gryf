@@ -2,7 +2,7 @@
 
 import * as audio from "./audio.js";
 import * as postep from "./postep.js";
-import { zarejestrujSw } from "./telefon.js";
+import { sprawdzAktualizacje, ustawPaskiSystemu, zarejestrujSw } from "./telefon.js";
 import { nasluchuj } from "./zdarzenia.js";
 import { el } from "./dom.js";
 import { ikona } from "./ikony.js";
@@ -11,6 +11,7 @@ import { ustawDzwiekiUI } from "./dzwieki-ui.js";
 import { pokazNagrode, okno } from "./ui.js";
 import { zarejestruj, uruchomRouter, pokaz, aktualnyEkran, przedZmianaEkranu } from "./widok.js";
 import * as mikrofon from "./mikrofon.js";
+import { uruchomDopasowanie } from "./dopasuj.js";
 import { ekranStart } from "./ekrany/start.js";
 import { ekranCwicz, ekranPoznaj } from "./ekrany/cwicz.js";
 import { ekranPostepy } from "./ekrany/postepy.js";
@@ -39,6 +40,7 @@ function zastosujWyglad() {
   const kolor = getComputedStyle(document.documentElement).getPropertyValue("--tlo").trim();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && kolor) meta.setAttribute("content", kolor);
+  ustawPaskiSystemu(scena);
   ustawDzwiekiUI(u.dzwiekiUI);
 }
 
@@ -106,12 +108,14 @@ async function start() {
 
   // Mikrofon ćwiczeń działa tylko na swoim ekranie; ekran włącza go sam po wejściu.
   przedZmianaEkranu(() => mikrofon.wylacz());
+  uruchomDopasowanie(document.getElementById("tresc"));
   uruchomRouter();
   if (postep.nowy()) {
     await powitajNowego();
     odswiezPasek();
     if (aktualnyEkran() === "start") pokaz();
   }
+  setTimeout(sprawdzAktualizacje, 2500);
 }
 
 start();

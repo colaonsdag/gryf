@@ -171,7 +171,7 @@ export function uruchomLekcje(kontener, dane, opcje) {
           "div",
           { class: "rzad" },
           cel ? el("a", { class: "przycisk-a przycisk-glowny duzy", href: cel.href }, cel.boss ? ikona("korona") : ikona("dalej"), cel.tekst) : null,
-          el("a", { class: "przycisk-a duzy", href: "#akademia" }, "Akademia")
+          el("a", { class: "przycisk-a duzy", href: `#akademia/${rozdzial.id}` }, `Rozdział ${rozdzial.numer}`)
         )
       )
     );
@@ -244,7 +244,7 @@ export function uruchomBossa(kontener, dane, opcje) {
           "div",
           { class: "rzad" },
           el("button", { type: "button", class: "glowny duzy", onclick: start }, ikona("graj"), "Zaczynamy"),
-          el("a", { class: "przycisk-a duzy", href: "#akademia" }, "Akademia")
+          el("a", { class: "przycisk-a duzy", href: `#akademia/${rozdzial.id}` }, `Rozdział ${rozdzial.numer}`)
         )
       )
     );
@@ -366,7 +366,7 @@ export function uruchomBossa(kontener, dane, opcje) {
           { class: "rzad" },
           zaliczony && opcje.nastepny ? el("a", { class: "przycisk-a przycisk-glowny duzy", href: opcje.nastepny.href }, ikona("dalej"), opcje.nastepny.tekst) : null,
           el("button", { type: "button", class: zaliczony && opcje.nastepny ? "duzy" : "glowny duzy", onclick: start }, ikona("powtorka"), "Jeszcze raz"),
-          el("a", { class: "przycisk-a duzy", href: "#akademia" }, "Akademia")
+          el("a", { class: "przycisk-a duzy", href: `#akademia/${rozdzial.id}` }, `Rozdział ${rozdzial.numer}`)
         )
       )
     );

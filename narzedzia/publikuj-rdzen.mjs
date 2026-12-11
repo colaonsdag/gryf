@@ -1,8 +1,8 @@
 // Rachunki publikacji: które pliki trafiają do pamięci telefonu i jak wygląda sw.js.
 import { createHash } from "node:crypto";
 
-const POMIJANE_FOLDERY = ["testy/", "narzedzia/", "docs/", "node_modules/", ".git/", ".superpowers/", ".github/"];
-const POMIJANE_PLIKI = ["sw.js", "package.json", "package-lock.json"];
+const POMIJANE_FOLDERY = ["testy/", "narzedzia/", "docs/", "node_modules/", ".git/", ".superpowers/", ".github/", "android/", "www/"];
+const POMIJANE_PLIKI = ["sw.js", "package.json", "package-lock.json", "capacitor.config.json"];
 
 export function czyPlikAplikacji(sciezka) {
   if (POMIJANE_FOLDERY.some((f) => sciezka.startsWith(f))) return false;

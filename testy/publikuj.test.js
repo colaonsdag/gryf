@@ -9,6 +9,12 @@ test("na liście wydania są tylko pliki aplikacji", () => {
   for (const p of nie) assert.equal(czyPlikAplikacji(p), false, p);
 });
 
+test("projekt aplikacji na Androida nie trafia do pamięci strony", () => {
+  for (const p of ["android/app/build.gradle", "www/index.html", "capacitor.config.json", "android/app/src/main/res/values/strings.xml"]) {
+    assert.equal(czyPlikAplikacji(p), false, p);
+  }
+});
+
 test("skrót zależy od treści i nazw plików", () => {
   const a = skrotTresci([["a.js", Buffer.from("1")]]);
   assert.match(a, /^[0-9a-f]{16}$/);

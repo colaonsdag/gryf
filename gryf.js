@@ -1,4 +1,5 @@
-// Rysowanie gryfu (SVG): progi 0-12, siodełko po lewej, struna 1 u góry. Nic nie robi przy imporcie.
+// Rysowanie gryfu (SVG): progi 0-12, siodełko po lewej, struna 1 u góry (albo pionowo: siodełko u góry,
+// struna 1 po prawej). Nic nie robi przy imporcie.
 
 import { svg } from "./dom.js";
 
@@ -22,9 +23,16 @@ export function kolorMapy(wartosc) {
   return "#22b573";
 }
 
-// Geometria pełna (progi 0-12) i zwarta (progi 0-4, na wąski ekran telefonu).
+// Geometria pełna (progi 0-12), zwarta (progi 0-4, na wąski ekran telefonu)
+// i pionowa (progi 0-12 obrócone jak na diagramie akordów, na telefon trzymany pionowo).
 const GEO_PELNA = { progi: PROGI, lewa: LEWA, siodelko: X_SIODELKA, dlugosc: DLUGOSC, gora: GORA, wiersz: WIERSZ, wysokosc: WYSOKOSC, klasa: "gryf" };
 const GEO_ZWARTA = { progi: 4, lewa: 20, siodelko: 54, dlugosc: 500, gora: 6, wiersz: 36, wysokosc: 252, klasa: "gryf gryf-zwarty" };
+const GEO_PION = { progi: PROGI, lewa: 30, siodelko: 52, dlugosc: 600, gora: 8, wiersz: 46, wysokosc: 8 + 46 * 6 + 34, klasa: "gryf gryf-pion" };
+
+// Pionowy gryf na wąskim, wysokim ekranie (telefon trzymany pionowo).
+export function czyPion() {
+  return typeof matchMedia === "function" && matchMedia("(max-width: 600px) and (orientation: portrait)").matches;
+}
 
 // Pozycja progu n: odstępy maleją jak na prawdziwym gryfie (1 - 2^(-n/12)).
 export function xProgu(n, dlugosc = DLUGOSC, siodelko = X_SIODELKA) {
@@ -41,7 +49,8 @@ const granice = granicePola;
 
 // opcje: onWybor(miejsce), opis(miejsce), pokazNazwy, etykieta, zwarty
 export function zbudujGryf(kontener, dane, opcje = {}) {
-  const g = opcje.zwarty ? { ...GEO_ZWARTA, progi: opcje.progiZwarte || GEO_ZWARTA.progi } : GEO_PELNA;
+  const pion = Boolean(opcje.pion) && !opcje.zwarty;
+  const g = opcje.zwarty ? { ...GEO_ZWARTA, progi: opcje.progiZwarte || GEO_ZWARTA.progi } : pion ? GEO_PION : GEO_PELNA;
   const GORA = g.gora;
   const WIERSZ = g.wiersz;
   const PROGI = g.progi;
@@ -63,12 +72,18 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
   let kolory = opcje.kolory || "brak";
   let fokus = { struna: 1, prog: 0 };
 
+  const szerokosc = xProgu(PROGI) + 6 + LEWA + 8;
   const korzen = svg("svg", {
-    viewBox: opcje.wycinek || `${-LEWA} 0 ${xProgu(PROGI) + 6 + LEWA + 8} ${g.wysokosc}`,
+    // Obrót o 90° w prawo: (x, y) → (−y, x). Siodełko u góry, struna 1 po prawej.
+    viewBox: opcje.wycinek || (pion ? `${-g.wysokosc} ${-LEWA} ${g.wysokosc} ${szerokosc}` : `${-LEWA} 0 ${szerokosc} ${g.wysokosc}`),
     class: g.klasa,
     role: klikalny ? "group" : "img",
     "aria-label": opcje.etykieta || "Gryf gitary",
   });
+  // Wszystko poza definicjami trafia do „rysunku”, który w trybie pionowym jest obrócony.
+  const rysunek = svg("g", pion ? { transform: "rotate(90)" } : {});
+  // Napis zawsze czytelny: w pionie obrócony z powrotem wokół środka (cx, cy).
+  const napis = (atrybuty, tekst, cx, cy) => svg("text", pion ? { ...atrybuty, transform: `rotate(-90 ${cx} ${cy})` } : atrybuty, tekst);
   const wysokoscPol = WIERSZ * 6;
   const nr = ++licznikRysunkow;
   const id = (nazwa) => `${nazwa}-${nr}`;
@@ -103,7 +118,8 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
       )
     )
   );
-  korzen.append(
+  korzen.append(rysunek);
+  rysunek.append(
     svg("rect", { class: "glowka-gryfu", x: 0, y: GORA, width: X_SIODELKA, height: wysokoscPol, fill: "#24130d" }),
     svg("rect", { class: "podstrunnica", x: X_SIODELKA, y: GORA, width: koniec - X_SIODELKA, height: wysokoscPol, fill: `url(#${id("drewno")})`, rx: 2 }),
     svg("rect", { x: X_SIODELKA, y: GORA, width: koniec - X_SIODELKA, height: wysokoscPol, fill: `url(#${id("sloje")})` })
@@ -111,25 +127,25 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
   const perla = (cx, cy, r) => svg("circle", { class: "kropka-orient", cx, cy, r, fill: `url(#${id("perla")})` });
   for (const n of KROPKI_ORIENTACYJNE.filter((k) => k <= PROGI)) {
     const cx = (xProgu(n - 1) + xProgu(n)) / 2;
-    if (n === 12) korzen.append(perla(cx, GORA + 2 * WIERSZ, 7.5), perla(cx, GORA + 4 * WIERSZ, 7.5));
-    else korzen.append(perla(cx, GORA + 3 * WIERSZ, 8));
+    if (n === 12) rysunek.append(perla(cx, GORA + 2 * WIERSZ, 7.5), perla(cx, GORA + 4 * WIERSZ, 7.5));
+    else rysunek.append(perla(cx, GORA + 3 * WIERSZ, 8));
   }
   for (let n = 1; n <= PROGI; n++) {
     const x = xProgu(n);
-    korzen.append(
+    rysunek.append(
       svg("line", { class: "prog-cien", x1: x + 2, x2: x + 2, y1: GORA, y2: GORA + wysokoscPol }),
       svg("line", { class: "prog", x1: x, x2: x, y1: GORA - 1, y2: GORA + wysokoscPol + 1, stroke: "#c3c8d0", "stroke-width": 4 }),
       svg("line", { x1: x - 0.8, x2: x - 0.8, y1: GORA, y2: GORA + wysokoscPol, stroke: "#f4f6f9", "stroke-width": 1.2 })
     );
   }
-  korzen.append(svg("rect", { class: "siodelko", x: X_SIODELKA - 5, y: GORA - 3, width: 10, height: wysokoscPol + 6, rx: 2 }));
+  rysunek.append(svg("rect", { class: "siodelko", x: X_SIODELKA - 5, y: GORA - 3, width: 10, height: wysokoscPol + 6, rx: 2 }));
   const linieStrun = new Map();
   for (let s = 1; s <= 6; s++) {
     const y = GORA + WIERSZ * (s - 0.5);
     const gruba = s >= 4;
     const grupa = svg("g", { class: "struna-grupa" });
     linieStrun.set(s, grupa);
-    korzen.append(grupa);
+    rysunek.append(grupa);
     grupa.append(
       svg("line", {
         x1: 4,
@@ -163,21 +179,22 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
     }
   }
   for (let s = 1; s <= 6; s++) {
-    korzen.append(svg("text", { class: "numer-struny", x: -LEWA / 2, y: GORA + WIERSZ * (s - 0.5) + 6, "text-anchor": "middle" }, String(s)));
+    const y = GORA + WIERSZ * (s - 0.5);
+    rysunek.append(napis({ class: "numer-struny", x: -LEWA / 2, y: y + 6, "text-anchor": "middle" }, String(s), -LEWA / 2, y));
   }
   for (let p = 0; p <= PROGI; p++) {
     const [a, b] = granicePola(p);
-    korzen.append(
-      svg("text", { class: KROPKI_ORIENTACYJNE.includes(p) ? "numer-progu znaczony" : "numer-progu", x: (a + b) / 2, y: GORA + wysokoscPol + 23, "text-anchor": "middle" }, String(p))
+    rysunek.append(
+      napis({ class: KROPKI_ORIENTACYJNE.includes(p) ? "numer-progu znaczony" : "numer-progu", x: (a + b) / 2, y: GORA + wysokoscPol + 23, "text-anchor": "middle" }, String(p), (a + b) / 2, GORA + wysokoscPol + 18)
     );
   }
 
   const warstwaMapy = svg("g", { class: "warstwa-mapy" });
-  korzen.append(warstwaMapy);
+  rysunek.append(warstwaMapy);
   const warstwaNazw = svg("g", { class: "warstwa-nazw" });
   const warstwaKropek = svg("g", { class: "warstwa-kropek" });
   const warstwaPol = svg("g", { class: "warstwa-pol" });
-  korzen.append(warstwaPol, warstwaNazw, warstwaKropek);
+  rysunek.append(warstwaPol, warstwaNazw, warstwaKropek);
 
   const pola = new Map();
   if (klikalny) {
@@ -238,15 +255,12 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
 
   if (klikalny) {
     // Dotknięcie liczy się raz: po obsłużonym pointerdown następny click jest pomijany.
-    // Gdy ramka się przewija, pointerdown mógłby być początkiem przewijania, więc odpowiada dopiero click.
     let obsluzonoPointer = false;
     korzen.addEventListener("pointerdown", (e) => {
       obsluzonoPointer = false;
       const pole = e.target.closest ? e.target.closest(".pole") : null;
       if (!pole) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
-      const ramka = korzen.parentElement;
-      if (ramka && ramka.scrollWidth > ramka.clientWidth) return;
       if (!wlaczone(Number(pole.getAttribute("data-struna")), Number(pole.getAttribute("data-prog")))) return;
       wybierz(Number(pole.getAttribute("data-struna")), Number(pole.getAttribute("data-prog")));
       obsluzonoPointer = true;
@@ -273,7 +287,9 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
         wybierz(s, p);
         return;
       }
-      const kierunki = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+      const kierunki = pion
+        ? { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowLeft: [1, 0], ArrowRight: [-1, 0] }
+        : { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
       const k = kierunki[e.key];
       if (!k) return;
       e.preventDefault();
@@ -302,14 +318,14 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
       if (kolory === "blade") tlo.style.fillOpacity = "0.45";
       warstwaNazw.append(
         tlo,
-        svg("text", { class: kolory !== "brak" && [8, 9, 10].includes(m.klasa) ? "etykieta-tekst na-ciemnym" : "etykieta-tekst", x, y: y + 5, "text-anchor": "middle" }, m.nazwa)
+        napis({ class: kolory !== "brak" && [8, 9, 10].includes(m.klasa) ? "etykieta-tekst na-ciemnym" : "etykieta-tekst", x, y: y + 5, "text-anchor": "middle" }, m.nazwa, x, y)
       );
     }
   }
   rysujNazwy();
 
   const kropki = new Map();
-  function kropka(klucz, m, rodzaj, promien, litera = null, przewin = true) {
+  function kropka(klucz, m, rodzaj, promien, litera = null) {
     const stara = kropki.get(klucz);
     if (stara) stara.remove();
     kropki.delete(klucz);
@@ -323,24 +339,9 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
     });
     const kolo = svg("circle", { class: `kropka-odp kropka-${rodzaj || "neutralna"}`, cx: x, cy: y, r: promien });
     nowa.append(kolo);
-    if (litera) nowa.append(svg("text", { class: "kropka-litera", x, y: y + 4.5, "text-anchor": "middle" }, litera));
+    if (litera) nowa.append(napis({ class: "kropka-litera", x, y: y + 4.5, "text-anchor": "middle" }, litera, x, y));
     warstwaKropek.append(nowa);
     kropki.set(klucz, nowa);
-    if (przewin) przewinDoKropki(nowa);
-  }
-
-  // Gdy ramka się przewija, ustaw ją tak, żeby środek kropki był w środku ramki.
-  function przewinDoKropki(kropkaEl) {
-    if (typeof requestAnimationFrame !== "function") return;
-    requestAnimationFrame(() => {
-      const ramka = korzen.parentElement;
-      if (!ramka || ramka.clientWidth === 0 || ramka.scrollWidth <= ramka.clientWidth) return;
-      const r = ramka.getBoundingClientRect();
-      const k = kropkaEl.getBoundingClientRect();
-      const srodek = k.left + k.width / 2 - r.left + ramka.scrollLeft;
-      const najdalej = ramka.scrollWidth - ramka.clientWidth;
-      ramka.scrollLeft = Math.max(0, Math.min(najdalej, srodek - ramka.clientWidth / 2));
-    });
   }
 
   kontener.append(korzen);
@@ -357,10 +358,10 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
     zaznacz(m, rodzaj, litera = null) {
       kropka("druga", m, rodzaj, 11, litera);
     },
-    // Wiele kropek naraz (rysunki w lekcjach): [{miejsce, rodzaj?, litera?, przewin?}]. Zastępuje poprzednie z tej listy.
+    // Wiele kropek naraz (rysunki w lekcjach): [{miejsce, rodzaj?, litera?}]. Zastępuje poprzednie z tej listy.
     pokazKropki(lista) {
       for (const k of [...kropki.keys()]) if (k.startsWith("lista-")) kropka(k, null);
-      lista.forEach((x, i) => kropka(`lista-${i}`, x.miejsce, x.rodzaj || "neutralna", 13, x.litera || null, Boolean(x.przewin)));
+      lista.forEach((x, i) => kropka(`lista-${i}`, x.miejsce, x.rodzaj || "neutralna", 13, x.litera || null));
     },
     wyczysc() {
       for (const k of kropki.values()) k.remove();

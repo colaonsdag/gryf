@@ -3,7 +3,7 @@
 import { el } from "./dom.js";
 import * as audio from "./audio.js";
 import { rysujPieciolinie } from "./pieciolinia.js";
-import { zbudujGryf } from "./gryf.js";
+import { zbudujGryf, czyPion } from "./gryf.js";
 import { naglowekEkranu } from "./ui.js";
 
 export function zbudujPoznaj(panel, dane) {
@@ -12,8 +12,10 @@ export function zbudujPoznaj(panel, dane) {
     return;
   }
   const info = el("div", { class: "panel info-miejsca", "aria-live": "polite" }, el("p", { class: "cichy-tekst" }, "Dotknij dowolnego miejsca na gryfie, żeby usłyszeć dźwięk."));
+  const pion = czyPion();
   const ramka = el("div", { class: "gryf-ramka" });
   const gryf = zbudujGryf(ramka, dane, {
+    pion,
     opis: (m) => `struna ${m.struna}, próg ${m.prog}, ${m.przycisk}`,
     onWybor: pokaz,
     kolory: "pelne",
@@ -41,9 +43,8 @@ export function zbudujPoznaj(panel, dane) {
   }
 
   panel.replaceChildren(
-    naglowekEkranu({ tytul: "Poznaj gryf", podtytul: "Każde miejsce ma swój dźwięk i swoją nutę.", wstecz: "#cwicz" }),
-    el("div", { class: "rzad" }, el("label", { class: "przelacznik", for: "pokaz-nazwy" }, przelacznik, "Pokaż nazwy dźwięków na gryfie")),
-    ramka,
-    info
+    naglowekEkranu({ tytul: "Poznaj gryf", podtytul: "Dotknij gryfu: usłyszysz dźwięk i zobaczysz nutę.", wstecz: "#start" }),
+    el("label", { class: "przelacznik", for: "pokaz-nazwy" }, przelacznik, "Pokaż nazwy dźwięków"),
+    el("div", { class: pion ? "poznaj-uklad pionowy" : "poznaj-uklad" }, ramka, info)
   );
 }

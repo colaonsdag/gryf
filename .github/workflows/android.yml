@@ -1,0 +1,89 @@
+# Aplikacja Gryf na Androida (plik gryf.apk).
+# Gałęzie robocze: plik do sprawdzenia w zakładce Actions (Artifacts).
+# Gałąź main: nowe wydanie w zakładce Releases; link .../releases/latest/download/gryf.apk zawsze prowadzi do najnowszego.
+name: Aplikacja na Androida
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zbuduj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Narzędzia i testy
+        run: |
+          npm ci
+          npm test
+
+      - name: Pliki aplikacji do projektu Androida
+        run: npm run android
+
+      - name: Klucz podpisu
+        env:
+          GRYF_PODPIS_HASLO: ${{ secrets.GRYF_PODPIS_HASLO }}
+        run: |
+          if [ -n "$GRYF_PODPIS_HASLO" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/podpis/gryf.jks.enc -out "$RUNNER_TEMP/gryf.jks" -pass env:GRYF_PODPIS_HASLO
+            echo "GRYF_KLUCZ_PLIK=$RUNNER_TEMP/gryf.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Brak sekretu GRYF_PODPIS_HASLO. Plik powstanie tylko do sprawdzenia, bez wydania."
+          fi
+
+      - name: Zbuduj plik gryf.apk
+        working-directory: android
+        env:
+          GRYF_PODPIS_HASLO: ${{ secrets.GRYF_PODPIS_HASLO }}
+        run: |
+          WERSJA="1.${GITHUB_RUN_NUMBER}"
+          echo "WERSJA=$WERSJA" >> "$GITHUB_ENV"
+          if [ -n "$GRYF_KLUCZ_PLIK" ]; then
+            ./gradlew --no-daemon assembleRelease -PwersjaKod=$((100 + GITHUB_RUN_NUMBER)) -PwersjaNazwa="$WERSJA"
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/gryf.apk"
+          else
+            ./gradlew --no-daemon assembleDebug -PwersjaKod=$((100 + GITHUB_RUN_NUMBER)) -PwersjaNazwa="$WERSJA-test"
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/gryf.apk"
+          fi
+          NARZEDZIA=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$NARZEDZIA/apksigner" verify --print-certs "$RUNNER_TEMP/gryf.apk" | grep -i "SHA-256"
+          "$NARZEDZIA/aapt2" dump badging "$RUNNER_TEMP/gryf.apk" | grep -E "^package:|uses-permission"
+          ls -l "$RUNNER_TEMP/gryf.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gryf-apk
+          path: ${{ runner.temp }}/gryf.apk
+          retention-days: 14
+
+      - name: Wydanie dla uczniów
+        if: github.ref == 'refs/heads/main' && env.GRYF_KLUCZ_PLIK != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$WERSJA" "$RUNNER_TEMP/gryf.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Gryf $WERSJA" \
+            --notes "Aplikacja Gryf na Androida. Pobierz plik gryf.apk na telefonie, otwórz go i stuknij „Zainstaluj”. Nowa wersja instaluje się na starej, punkty zostają." \
+            --latest
