@@ -7,7 +7,7 @@ import { liniePomocnicze, ySrodka } from "./pieciolinia-rdzen.js";
 const SZEROKOSC_MIEJSCA = 55;
 const POCZATEK_NUT = 50;
 
-// opcje: {nuty: [{pozycja, znak: null|"krzyzyk"|"bemol"}], nazwa, bezNazwy}
+// opcje: {nuty: [{pozycja, znak: null|"krzyzyk"|"bemol", klasa?}], nazwa, bezNazwy, kolory: "pelne"|"blade"|"brak"}
 export function rysujPieciolinie(opcje = {}) {
   const nuty = opcje.nuty || [];
   const szerokosc = POCZATEK_NUT + Math.max(1, nuty.length) * SZEROKOSC_MIEJSCA + 5;
@@ -42,9 +42,22 @@ export function rysujPieciolinie(opcje = {}) {
         svg("path", { class: "znak", d: znak.d, "fill-rule": "evenodd", transform: `translate(${miejsce} ${y})` })
       );
     }
-    korzen.append(
-      svg("path", { class: "znak", d: GLOWKA.d, "fill-rule": "evenodd", transform: `translate(${x} ${y})` })
-    );
+    const kolorowa = opcje.kolory && opcje.kolory !== "brak" && Number.isInteger(nuta.klasa);
+    const glowka = svg("path", {
+      class: kolorowa ? `znak glowka-kolor k${nuta.klasa}` : "znak",
+      d: GLOWKA.d,
+      "fill-rule": "evenodd",
+      transform: `translate(${x} ${y})`,
+      stroke: kolorowa ? "#17213a" : null,
+      "stroke-width": kolorowa ? 0.8 : null,
+    });
+    if (kolorowa && opcje.kolory === "blade") glowka.style.fillOpacity = "0.55";
+    if (nuta.kolor) {
+      glowka.style.fill = nuta.kolor;
+      glowka.setAttribute("stroke", "#17213a");
+      glowka.setAttribute("stroke-width", "0.8");
+    }
+    korzen.append(glowka);
     const wDol = nuta.pozycja >= 4;
     const xl = wDol ? x + 0.6 : x + GLOWKA.szerokosc - 0.6;
     korzen.append(svg("line", { class: "laska", x1: xl, x2: xl, y1: y, y2: wDol ? y + 35 : y - 35 }));

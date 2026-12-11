@@ -10,7 +10,17 @@ const DLUGOSC = 900; // długość menzury w jednostkach rysunku
 const GORA = 12;
 const WIERSZ = 34;
 const GRUBOSC_STRUN = { 1: 1.4, 2: 1.8, 3: 2.2, 4: 3.2, 5: 4, 6: 5 };
-const KROPKI_ORIENTACYJNE = [5, 7, 9, 12];
+const KROPKI_ORIENTACYJNE = [3, 5, 7, 9, 12];
+let licznikRysunkow = 0;
+
+// Kolor mapy opanowania: brak ćwiczeń → nic, słabo → koral, średnio → złoto, dobrze → zieleń.
+export function kolorMapy(wartosc) {
+  if (wartosc === null || wartosc === undefined) return null;
+  if (wartosc < 0.3) return "#f0604d";
+  if (wartosc < 0.6) return "#f5b82e";
+  if (wartosc < 0.85) return "#8fcf5a";
+  return "#22b573";
+}
 
 // Geometria pełna (progi 0-12) i zwarta (progi 0-4, na wąski ekran telefonu).
 const GEO_PELNA = { progi: PROGI, lewa: LEWA, siodelko: X_SIODELKA, dlugosc: DLUGOSC, gora: GORA, wiersz: WIERSZ, wysokosc: WYSOKOSC, klasa: "gryf" };
@@ -31,7 +41,7 @@ const granice = granicePola;
 
 // opcje: onWybor(miejsce), opis(miejsce), pokazNazwy, etykieta, zwarty
 export function zbudujGryf(kontener, dane, opcje = {}) {
-  const g = opcje.zwarty ? GEO_ZWARTA : GEO_PELNA;
+  const g = opcje.zwarty ? { ...GEO_ZWARTA, progi: opcje.progiZwarte || GEO_ZWARTA.progi } : GEO_PELNA;
   const GORA = g.gora;
   const WIERSZ = g.wiersz;
   const PROGI = g.progi;
@@ -50,6 +60,7 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
   let ograniczenie = null;
   let zablokowany = false;
   let pokazNazwy = Boolean(opcje.pokazNazwy);
+  let kolory = opcje.kolory || "brak";
   let fokus = { struna: 1, prog: 0 };
 
   const korzen = svg("svg", {
@@ -59,29 +70,75 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
     "aria-label": opcje.etykieta || "Gryf gitary",
   });
   const wysokoscPol = WIERSZ * 6;
+  const nr = ++licznikRysunkow;
+  const id = (nazwa) => `${nazwa}-${nr}`;
+  const koniec = xProgu(PROGI) + 6;
 
+  // Materiały: palisander z usłojeniem, perłowe znaczniki.
   korzen.append(
-    svg("rect", { class: "glowka-gryfu", x: 0, y: GORA, width: X_SIODELKA, height: wysokoscPol }),
-    svg("rect", { class: "podstrunnica", x: X_SIODELKA, y: GORA, width: xProgu(PROGI) + 6 - X_SIODELKA, height: wysokoscPol })
+    svg(
+      "defs",
+      {},
+      svg(
+        "linearGradient",
+        { id: id("drewno"), x1: 0, y1: 0, x2: 0, y2: 1 },
+        svg("stop", { offset: "0", "stop-color": "#2e1912" }),
+        svg("stop", { offset: "0.18", "stop-color": "#4a2a1e" }),
+        svg("stop", { offset: "0.5", "stop-color": "#563223" }),
+        svg("stop", { offset: "0.82", "stop-color": "#46281c" }),
+        svg("stop", { offset: "1", "stop-color": "#2a1610" })
+      ),
+      svg(
+        "radialGradient",
+        { id: id("perla"), cx: 0.35, cy: 0.3, r: 0.75 },
+        svg("stop", { offset: "0", "stop-color": "#ffffff" }),
+        svg("stop", { offset: "0.45", "stop-color": "#efe7f4" }),
+        svg("stop", { offset: "0.8", "stop-color": "#c9d8e4" }),
+        svg("stop", { offset: "1", "stop-color": "#a9b7c4" })
+      ),
+      svg(
+        "pattern",
+        { id: id("sloje"), width: 220, height: 24, patternUnits: "userSpaceOnUse" },
+        svg("path", { d: "M0 6 C60 3 120 9 220 5 M0 15 C80 18 140 12 220 16 M0 21 C50 20 160 23 220 20", fill: "none", stroke: "rgb(255 220 190 / 6%)", "stroke-width": 1.2 })
+      )
+    )
   );
+  korzen.append(
+    svg("rect", { class: "glowka-gryfu", x: 0, y: GORA, width: X_SIODELKA, height: wysokoscPol, fill: "#24130d" }),
+    svg("rect", { class: "podstrunnica", x: X_SIODELKA, y: GORA, width: koniec - X_SIODELKA, height: wysokoscPol, fill: `url(#${id("drewno")})`, rx: 2 }),
+    svg("rect", { x: X_SIODELKA, y: GORA, width: koniec - X_SIODELKA, height: wysokoscPol, fill: `url(#${id("sloje")})` })
+  );
+  const perla = (cx, cy, r) => svg("circle", { class: "kropka-orient", cx, cy, r, fill: `url(#${id("perla")})` });
   for (const n of KROPKI_ORIENTACYJNE.filter((k) => k <= PROGI)) {
-    korzen.append(
-      svg("circle", {
-        class: "kropka-orient",
-        cx: (xProgu(n - 1) + xProgu(n)) / 2,
-        cy: GORA + 3 * WIERSZ,
-        r: 8,
-      })
-    );
+    const cx = (xProgu(n - 1) + xProgu(n)) / 2;
+    if (n === 12) korzen.append(perla(cx, GORA + 2 * WIERSZ, 7.5), perla(cx, GORA + 4 * WIERSZ, 7.5));
+    else korzen.append(perla(cx, GORA + 3 * WIERSZ, 8));
   }
   for (let n = 1; n <= PROGI; n++) {
-    korzen.append(svg("line", { class: "prog", x1: xProgu(n), x2: xProgu(n), y1: GORA, y2: GORA + wysokoscPol }));
+    const x = xProgu(n);
+    korzen.append(
+      svg("line", { class: "prog-cien", x1: x + 2, x2: x + 2, y1: GORA, y2: GORA + wysokoscPol }),
+      svg("line", { class: "prog", x1: x, x2: x, y1: GORA - 1, y2: GORA + wysokoscPol + 1, stroke: "#c3c8d0", "stroke-width": 4 }),
+      svg("line", { x1: x - 0.8, x2: x - 0.8, y1: GORA, y2: GORA + wysokoscPol, stroke: "#f4f6f9", "stroke-width": 1.2 })
+    );
   }
-  korzen.append(svg("rect", { class: "siodelko", x: X_SIODELKA - 4, y: GORA - 2, width: 8, height: wysokoscPol + 4 }));
+  korzen.append(svg("rect", { class: "siodelko", x: X_SIODELKA - 5, y: GORA - 3, width: 10, height: wysokoscPol + 6, rx: 2 }));
+  const linieStrun = new Map();
   for (let s = 1; s <= 6; s++) {
     const y = GORA + WIERSZ * (s - 0.5);
     const gruba = s >= 4;
-    korzen.append(
+    const grupa = svg("g", { class: "struna-grupa" });
+    linieStrun.set(s, grupa);
+    korzen.append(grupa);
+    grupa.append(
+      svg("line", {
+        x1: 4,
+        x2: xProgu(PROGI) + 6,
+        y1: y + GRUBOSC_STRUN[s] * 0.7,
+        y2: y + GRUBOSC_STRUN[s] * 0.7,
+        stroke: "rgb(0 0 0 / 40%)",
+        "stroke-width": GRUBOSC_STRUN[s],
+      }),
       svg("line", {
         class: gruba ? "struna struna-gruba" : "struna struna-cienka",
         x1: 4,
@@ -92,7 +149,7 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
       })
     );
     if (gruba) {
-      korzen.append(
+      grupa.append(
         svg("line", {
           class: "struna-nawoj",
           x1: 4,
@@ -111,10 +168,12 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
   for (let p = 0; p <= PROGI; p++) {
     const [a, b] = granicePola(p);
     korzen.append(
-      svg("text", { class: "numer-progu", x: (a + b) / 2, y: GORA + wysokoscPol + 23, "text-anchor": "middle" }, String(p))
+      svg("text", { class: KROPKI_ORIENTACYJNE.includes(p) ? "numer-progu znaczony" : "numer-progu", x: (a + b) / 2, y: GORA + wysokoscPol + 23, "text-anchor": "middle" }, String(p))
     );
   }
 
+  const warstwaMapy = svg("g", { class: "warstwa-mapy" });
+  korzen.append(warstwaMapy);
   const warstwaNazw = svg("g", { class: "warstwa-nazw" });
   const warstwaKropek = svg("g", { class: "warstwa-kropek" });
   const warstwaPol = svg("g", { class: "warstwa-pol" });
@@ -238,30 +297,33 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
     for (const m of dane.miejsca) {
       if (m.nazwa_b !== null || m.prog > PROGI) continue;
       const { x, y } = srodekPola(m.struna, m.prog);
+      const tlo = svg("circle", { class: `etykieta-tlo k${m.klasa}`, cx: x, cy: y, r: 13 });
+      if (kolory !== "brak") tlo.style.fill = `var(--k${m.klasa})`;
+      if (kolory === "blade") tlo.style.fillOpacity = "0.45";
       warstwaNazw.append(
-        svg("circle", { class: "etykieta-tlo", cx: x, cy: y, r: 13 }),
-        svg("text", { class: "etykieta-tekst", x, y: y + 5, "text-anchor": "middle" }, m.nazwa)
+        tlo,
+        svg("text", { class: kolory !== "brak" && [8, 9, 10].includes(m.klasa) ? "etykieta-tekst na-ciemnym" : "etykieta-tekst", x, y: y + 5, "text-anchor": "middle" }, m.nazwa)
       );
     }
   }
   rysujNazwy();
 
   const kropki = new Map();
-  function kropka(klucz, m, rodzaj, promien) {
+  function kropka(klucz, m, rodzaj, promien, litera = null) {
     const stara = kropki.get(klucz);
     if (stara) stara.remove();
     kropki.delete(klucz);
     if (!m || m.prog > PROGI) return;
     const { x, y } = srodekPola(m.struna, m.prog);
-    const nowa = svg("circle", {
-      class: `kropka-odp kropka-${rodzaj || "neutralna"}`,
-      cx: x,
-      cy: y,
-      r: promien,
+    const nowa = svg("g", {
+      class: "kropka-nowa",
       role: klikalny ? null : "img",
       "aria-label": klikalny ? null : opis(m),
       "aria-hidden": klikalny ? "true" : null,
     });
+    const kolo = svg("circle", { class: `kropka-odp kropka-${rodzaj || "neutralna"}`, cx: x, cy: y, r: promien });
+    nowa.append(kolo);
+    if (litera) nowa.append(svg("text", { class: "kropka-litera", x, y: y + 4.5, "text-anchor": "middle" }, litera));
     warstwaKropek.append(nowa);
     kropki.set(klucz, nowa);
     przewinDoKropki(nowa);
@@ -289,11 +351,40 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
       pokazNazwy = Boolean(wartosc);
       rysujNazwy();
     },
-    ustawKropke(m, rodzaj) {
-      kropka("glowna", m, rodzaj, 14);
+    ustawKropke(m, rodzaj, litera = null) {
+      kropka("glowna", m, rodzaj, 14, litera);
     },
-    zaznacz(m, rodzaj) {
-      kropka("druga", m, rodzaj, 11);
+    zaznacz(m, rodzaj, litera = null) {
+      kropka("druga", m, rodzaj, 11, litera);
+    },
+    wyczysc() {
+      for (const k of kropki.values()) k.remove();
+      kropki.clear();
+    },
+    ustawKolory(wartosc) {
+      kolory = wartosc;
+      rysujNazwy();
+    },
+    // Struna drga po zagraniu dźwięku.
+    blysk(m) {
+      const g = m && linieStrun.get(m.struna);
+      if (!g) return;
+      g.classList.remove("drga");
+      void g.getBoundingClientRect();
+      g.classList.add("drga");
+    },
+    // wartosc(miejsce) -> 0..1 albo null; null wyłącza mapę.
+    pokazMape(wartosc) {
+      warstwaMapy.replaceChildren();
+      if (!wartosc) return;
+      for (const m of dane.miejsca) {
+        if (m.prog > PROGI) continue;
+        const kolor = kolorMapy(wartosc(m));
+        if (!kolor) continue;
+        const [a, b] = granicePola(m.prog);
+        const pole = svg("rect", { class: "mapa-pole", x: a + 3, y: GORA + WIERSZ * (m.struna - 1) + 4, width: b - a - 6, height: WIERSZ - 8, rx: 7, fill: kolor, "fill-opacity": 0.85 });
+        warstwaMapy.append(pole);
+      }
     },
     ograniczDoStruny(numer) {
       ograniczenie = numer;
