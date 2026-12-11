@@ -1,0 +1,11 @@
+{
+  "name": "gryf",
+  "private": true,
+  "description": "Narzędzia deweloperskie aplikacji Gryf. Aplikacja działa bez nich, prosto z plików.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"testy/**/*.test.js\"",
+    "publikuj": "node narzedzia/publikuj.mjs",
+    "przegladarka": "node testy/przegladarka.mjs"
+  }
+}
