@@ -6,7 +6,8 @@ import { idz } from "../widok.js";
 import { ikona } from "../ikony.js";
 import { naglowekEkranu, kafel, wyborTrudnosci } from "../ui.js";
 import { QUIZY, quiz, uruchomQuiz } from "../quizy.js";
-import { uruchomGraj } from "./graj.js";
+import { uruchomGraj, CWICZENIA_MIKROFONU } from "./graj.js";
+import { pokazSciezke } from "./sciezka.js";
 import { zbudujPoznaj } from "../poznaj.js";
 import { rysujPieciolinie } from "../pieciolinia.js";
 import { zbudujGryf } from "../gryf.js";
@@ -32,8 +33,8 @@ function obrazek(rodzaj, dane) {
   return ramka;
 }
 
-function rekordGraj(p, trudnosc) {
-  const r = p.rekordy[`graj.${trudnosc}`];
+function rekordGraj(p, rodzaj, trudnosc) {
+  const r = p.rekordy[`${rodzaj}.${trudnosc}`];
   return r ? `Rekord: ${r.wynik}/10.` : "";
 }
 
@@ -97,7 +98,10 @@ export function ekranCwicz(dane) {
         el(
           "div",
           { class: "siatka-kafli" },
-          kafel({ tytul: "Zagraj nutę", opis: `Pokażę nutę i strunę, Ty ją zagrasz. ${rekordGraj(p, trudnosc)}`, nazwaIkony: "mikrofon", href: `#cwicz/graj/${trudnosc}`, odcien: "graj", znaczek: "beta" })
+          Object.entries(CWICZENIA_MIKROFONU).map(([rodzaj, c]) =>
+            kafel({ tytul: c.tytul, opis: `${c.kafel} ${rekordGraj(p, rodzaj, trudnosc)}`, nazwaIkony: c.ikona, href: `#cwicz/${rodzaj}/${trudnosc}`, odcien: "graj", znaczek: "beta" })
+          ),
+          kafel({ tytul: "Ścieżka", opis: "Melodia nuta po nucie: graj, a kursor idzie dalej.", nazwaIkony: "nuta", href: "#cwicz/sciezka", odcien: "graj", znaczek: "beta" })
         )
       ),
       el(
@@ -127,11 +131,11 @@ export function ekranCwicz(dane) {
     });
   }
 
-  function pokazGraj(trudnosc) {
+  function pokazGraj(rodzaj, trudnosc) {
     zakonczRunde();
     const kontener = el("div", { class: "quiz" });
     element.replaceChildren(kontener);
-    runda = uruchomGraj(kontener, dane, { trudnosc, naZamkniecie: () => idz("cwicz") });
+    runda = uruchomGraj(kontener, dane, { rodzaj, trudnosc, naZamkniecie: () => idz("cwicz") });
   }
 
   function pokazPowtorke() {
@@ -155,9 +159,13 @@ export function ekranCwicz(dane) {
       if (parametry[0] === "quiz" && quiz(parametry[1])) {
         this.tytul = quiz(parametry[1]).tytul;
         pokazQuiz(parametry[1], sprawdzTrudnosc(parametry[2] || postep.profil().ustawienia.trudnosc));
-      } else if (parametry[0] === "graj") {
-        this.tytul = "Zagraj nutę";
-        pokazGraj(sprawdzTrudnosc(parametry[1] || postep.profil().ustawienia.trudnosc));
+      } else if (CWICZENIA_MIKROFONU[parametry[0]]) {
+        this.tytul = CWICZENIA_MIKROFONU[parametry[0]].tytul;
+        pokazGraj(parametry[0], sprawdzTrudnosc(parametry[1] || postep.profil().ustawienia.trudnosc));
+      } else if (parametry[0] === "sciezka") {
+        this.tytul = "Ścieżka";
+        zakonczRunde();
+        runda = pokazSciezke(element, dane, parametry[1] || null, (cel) => idz(cel));
       } else if (parametry[0] === "powtorka") {
         this.tytul = "Powtórka dnia";
         pokazPowtorke();

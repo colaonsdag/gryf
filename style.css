@@ -2431,3 +2431,46 @@ dialog.okno .gryfek {
 @media (prefers-reduced-motion: reduce) {
   .miernik-wypelnienie { transition: none; }
 }
+
+/* ——— Ścieżka ——— */
+.lista-melodii {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.melodia-karta {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--r-sredni);
+  background: var(--powierzchnia);
+  box-shadow: var(--cien-1);
+  color: var(--tekst);
+  text-decoration: none;
+}
+
+.melodia-karta:hover {
+  box-shadow: var(--cien-2, var(--cien-1));
+}
+
+.melodia-karta .teksty {
+  display: grid;
+  gap: 2px;
+}
+
+.melodia-karta .rekord {
+  font-weight: 800;
+  color: var(--dobrze);
+}
+
+.sciezka .blok-pieciolinii .pieciolinia {
+  max-width: 100%;
+}
+
+.wstep-cwiczenia .pieciolinia {
+  max-width: 340px;
+  margin-inline: auto;
+}

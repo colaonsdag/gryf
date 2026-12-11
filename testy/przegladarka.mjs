@@ -366,3 +366,51 @@ test("Zagraj nutę: cała runda z mikrofonem grającym gamę, punkty i rekord za
   assert.deepEqual(bledy, []);
   await b.close();
 });
+
+async function zMikrofonemGrajacym(probki) {
+  const katalog = await mkdtemp(join(tmpdir(), "gryf-wav-"));
+  const wav = join(katalog, "mikrofon.wav");
+  zapiszWav(wav, probki, 44100);
+  const b = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${wav}`] });
+  const kontekst = await b.newContext({ ...TELEFON, serviceWorkers: "block", permissions: ["microphone"] });
+  const strona = await kontekst.newPage();
+  const bledy = [];
+  strona.on("pageerror", (e) => bledy.push(e.message));
+  strona.on("console", (m) => m.type() === "error" && bledy.push(m.text()));
+  return { b, strona, bledy };
+}
+
+test("Ścieżka: „Wlazł kotek” zagrany z mikrofonu, 18/18, także powtarzane nuty", async () => {
+  const nuty = [55, 52, 52, 53, 50, 50, 48, 52, 55, 55, 52, 52, 53, 50, 50, 48, 52, 48];
+  const { b, strona, bledy } = await zMikrofonemGrajacym(sklej(cisza(1.5), ...nuty.map((m) => szarpniecie(m, { sekundy: 0.7 })), cisza(3)));
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz/sciezka`);
+  await strona.locator('a[href="#cwicz/sciezka/kotek"]').click();
+  await strona.getByRole("button", { name: /Włącz mikrofon/ }).click();
+  await strona.locator("#sciezka-koniec").waitFor({ timeout: 60000 });
+  assert.match(await strona.locator(".wynik-duzy").textContent(), /18\/18/);
+  const p = aktywny(await dokument(strona));
+  assert.deepEqual(p.rekordy["sciezka.kotek"].wynik, 18);
+  assert.equal(p.dni[Object.keys(p.dni)[0]].odpowiedzi, 18);
+  assert.equal(await strona.evaluate(() => document.documentElement.dataset.mikrofon), "wylaczony");
+  assert.deepEqual(bledy, []);
+  await b.close();
+});
+
+test("Echo: aplikacja gra, mikrofon słucha, zadanie się kończy; zamknięcie wyłącza mikrofon", async () => {
+  const { b, strona, bledy } = await zMikrofonemGrajacym(sklej(cisza(0.2), ...[48, 50, 52, 53, 55, 57, 59, 60, 62, 64].map((m) => szarpniecie(m, { sekundy: 0.6 })), cisza(0.2)));
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz`);
+  await strona.getByRole("link", { name: /^Echo/ }).click();
+  await strona.getByRole("button", { name: /Włącz mikrofon/ }).click();
+  await strona.locator(".kropki-rundy span.dobrze, .kropki-rundy span.zle").first().waitFor({ timeout: 40000 });
+  await strona.getByRole("button", { name: "Zakończ ćwiczenie" }).click();
+  await strona.locator("#ekran-cwicz .siatka-kafli").first().waitFor();
+  assert.equal(await strona.evaluate(() => document.documentElement.dataset.mikrofon), "wylaczony");
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), false);
+  assert.ok(aktywny(await dokument(strona)).dni[Object.keys(aktywny(await dokument(strona)).dni)[0]].odpowiedzi >= 1);
+  assert.deepEqual(bledy, []);
+  await b.close();
+});

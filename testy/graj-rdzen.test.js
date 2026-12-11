@@ -79,3 +79,24 @@ test("czas na zadanie: półtora raza dłużej niż w quizie", () => {
   assert.equal(limitGrania("sredni"), 15);
   assert.equal(limitGrania("trudny"), 8);
 });
+
+test("Echo: 10 dźwięków ze słuchu w zakresie poziomu, klucz umiejętności słuchu", async () => {
+  const { zadaniaEcho } = await import("../graj-rdzen.js");
+  const { klasySluchu } = await import("../trudnosc-rdzen.js");
+  for (const t of ["latwy", "sredni", "trudny"]) {
+    const z = zadaniaEcho(t, dane, rng(9));
+    assert.equal(z.length, 10);
+    for (let i = 0; i < z.length; i++) {
+      assert.ok(klasySluchu(t).includes(z[i].klasa), `${t}: klasa ${z[i].klasa}`);
+      assert.ok(z[i].prog <= POZIOMY[t].maxProg);
+      assert.equal(z[i].umiejetnosc, `sluch:${z[i].klasa}`);
+      assert.equal(z[i].rodzaj, "echo");
+      if (i > 0) assert.notEqual(z[i].midi, z[i - 1].midi, "nie ten sam dźwięk dwa razy pod rząd");
+    }
+  }
+});
+
+test("Echo: polecenie bez nazwy i bez struny", () => {
+  const z = { rodzaj: "echo", struna: 3, prog: 0, midi: 55, klasa: 7, zapis: "krzyzyk", umiejetnosc: "sluch:7" };
+  assert.deepEqual(opisZadania(z, "latwy", dane), { tekst: "Zagraj dźwięk, który słyszysz", nazwa: "g", pokazNazwe: false });
+});

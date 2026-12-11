@@ -1,4 +1,5 @@
-// Ćwiczenie „Zagraj nutę”: aplikacja pokazuje nutę i strunę, słucha gitary przez mikrofon i sprawdza dźwięk.
+// Ćwiczenia z mikrofonem: „Zagraj nutę” (aplikacja pokazuje nutę i strunę) i „Echo” (aplikacja gra dźwięk,
+// uczeń go powtarza). Mikrofon słucha gitary, egzaminator sprawdza wysokość.
 // Punkty za trafienie przy pierwszej próbie; po pomyłce podpowiedź, co słychać, i można grać dalej.
 
 import { el } from "../dom.js";
@@ -16,22 +17,41 @@ import { POZIOMY } from "../trudnosc-rdzen.js";
 import { mnoznikSerii } from "../postep-rdzen.js";
 import { nutaPytania, odlicz } from "../quiz-rdzen.js";
 import { nowyStanEgzaminatora, krokEgzaminatora, ignoruj, nowyStanStroju, krokStroju } from "../egzaminator-rdzen.js";
-import { zadaniaGraj, opisZadania, nowyStanZadania, krokZadania, limitGrania } from "../graj-rdzen.js";
+import { zadaniaGraj, zadaniaEcho, opisZadania, nowyStanZadania, krokZadania, limitGrania } from "../graj-rdzen.js";
 import { pierscienCzasu, kropkiRundy } from "../quizy.js";
 
 const DLUGOSC = 10;
 const PO_TRAFIENIU_MS = 1300; // ręce są na gitarze: po trafieniu następne zadanie przychodzi samo
 const PO_CZASIE_MS = 2600;
 const ECHO_MS = 300;
+const PRZERWA_PRZED_ECHEM_MS = 400;
+
+export const CWICZENIA_MIKROFONU = {
+  graj: {
+    tytul: "Zagraj nutę",
+    wstep: "Pokażę nutę i strunę, a Ty zagrasz ją na gitarze.",
+    kafel: "Pokażę nutę i strunę, Ty ją zagrasz.",
+    ikona: "mikrofon",
+  },
+  echo: {
+    tytul: "Echo",
+    wstep: "Zagram dźwięk, a Ty powtórzysz go na gitarze, na dowolnej strunie. Najlepiej w słuchawkach.",
+    kafel: "Posłuchaj dźwięku i powtórz go na gitarze.",
+    ikona: "ucho",
+  },
+};
 
 function nazwaSlyszana(midi, dane) {
   const k = dane.klasy[((midi % 12) + 12) % 12];
   return k.nazwa_b ? `${k.nazwa}/${k.nazwa_b}` : k.nazwa;
 }
 
-// opcje: {trudnosc, naZamkniecie()}; zwraca {zakoncz()}.
+// opcje: {rodzaj: "graj"|"echo", trudnosc, naZamkniecie()}; zwraca {zakoncz()}.
 export function uruchomGraj(kontener, dane, opcje) {
   const trudnosc = opcje.trudnosc;
+  const rodzaj = opcje.rodzaj === "echo" ? "echo" : "graj";
+  const echo = rodzaj === "echo";
+  const opisCwiczenia = CWICZENIA_MIKROFONU[rodzaj];
   const kolory = postep.profil().ustawienia.kolory ? POZIOMY[trudnosc].kolory : "brak";
   const limitMs = limitGrania(trudnosc) * 1000;
   let sesja = null;
@@ -64,8 +84,8 @@ export function uruchomGraj(kontener, dane, opcje) {
         "section",
         { class: "podsumowanie wstep-cwiczenia" },
         rysujGryfka({ nastroj: komunikat ? "zacheta" : "radosc", rozmiar: 120 }),
-        el("h2", {}, "Zagraj nutę ", el("span", { class: "znaczek-beta" }, "beta")),
-        el("p", {}, `Pokażę nutę i strunę, a Ty zagrasz ją na gitarze. Słucham przez mikrofon: dźwięk zostaje w telefonie. Poziom ${POZIOMY[trudnosc].nazwa}, ${limitGrania(trudnosc)} s na nutę.`),
+        el("h2", {}, `${opisCwiczenia.tytul} `, el("span", { class: "znaczek-beta" }, "beta")),
+        el("p", {}, `${opisCwiczenia.wstep} Słucham przez mikrofon: dźwięk zostaje w telefonie. Poziom ${POZIOMY[trudnosc].nazwa}, ${limitGrania(trudnosc)} s na dźwięk.`),
         el("ul", { class: "wskazowki" }, el("li", {}, "Graj jedną strunę naraz i daj jej wybrzmieć."), el("li", {}, "Najlepiej w cichym pokoju, telefon blisko gitary."), el("li", {}, el("a", { href: "#stroik" }, "Najpierw nastrój gitarę w Stroiku."))),
         komunikat ? el("p", { class: "ostrzezenie", role: "alert" }, komunikat) : null,
         el("div", { class: "rzad" }, przycisk, el("button", { type: "button", class: "duzy", onclick: zamknij }, "Wróć"))
@@ -78,7 +98,7 @@ export function uruchomGraj(kontener, dane, opcje) {
     document.body.classList.add("w-rundzie");
     wstrzymajNagrody(true);
     sesja = {
-      zadania: zadaniaGraj(trudnosc, dane, Math.random, postep.wagaDla),
+      zadania: (echo ? zadaniaEcho : zadaniaGraj)(trudnosc, dane, Math.random, postep.wagaDla),
       nr: 0,
       wynik: 0,
       punkty: 0,
@@ -126,18 +146,21 @@ export function uruchomGraj(kontener, dane, opcje) {
       progiZwarte: POZIOMY[trudnosc].maxProg <= 4 ? 4 : 5,
       kolory,
     });
-    gryf.ograniczDoStruny(z.struna);
+    if (!echo) gryf.ograniczDoStruny(z.struna);
     gryf.zablokuj(true);
+    const blokPieciolinii = el("div", { class: "blok-pieciolinii" }, rysujPieciolinie({ nuty: echo ? [] : [nuta], nazwa: opis.nazwa, bezNazwy: !opis.pokazNazwe, kolory }));
     const slysze = el("span", { class: "slysze-nuta" }, "–");
     const miernik = el("span", { class: "miernik-wypelnienie" });
     const informacja = el("div", { class: "informacja", role: "status", "aria-live": "polite" });
-    const posluchaj = el("button", { type: "button", class: "duzy", onclick: () => {
+    const zagraj = () => {
       const s = audio.zagrajDzwiek(z.midi, dane.a4);
       sesja.egzaminator = ignoruj(sesja.egzaminator, mikrofon.teraz() + (s || 2) * 1000 + ECHO_MS);
-    } }, ikona("glosnik"), "Posłuchaj");
+      return (s || 2) * 1000;
+    };
+    const posluchaj = el("button", { type: "button", class: "duzy", onclick: zagraj }, ikona(echo ? "powtorka" : "glosnik"), echo ? "Jeszcze raz" : "Posłuchaj");
     const pomin = el("button", { type: "button", class: "duzy cichy", onclick: () => koniecCzasu() }, "Pomiń");
 
-    widok = { z, opis, miejsce, gryf, czas, slysze, miernik, informacja, licznik, kropki, blokGryfu };
+    widok = { z, opis, miejsce, nuta, gryf, czas, slysze, miernik, informacja, licznik, kropki, blokGryfu, blokPieciolinii };
     kontener.className = `quiz graj kolory-${kolory}`;
     kontener.replaceChildren(
       el(
@@ -151,7 +174,7 @@ export function uruchomGraj(kontener, dane, opcje) {
       el(
         "div",
         { class: "scena" },
-        el("div", { class: "blok-pieciolinii" }, rysujPieciolinie({ nuty: [nuta], nazwa: opis.nazwa, bezNazwy: !opis.pokazNazwe, kolory })),
+        blokPieciolinii,
         blokGryfu
       ),
       el(
@@ -166,16 +189,29 @@ export function uruchomGraj(kontener, dane, opcje) {
     );
     informacja.replaceChildren(
       rysujGryfka({ nastroj: "mysli", rozmiar: 56 }),
-      el("div", { class: "teksty" }, el("strong", {}, "Twoja kolej"), el("span", {}, `Struna ${z.struna}. Słucham…`)),
+      el("div", { class: "teksty" }, el("strong", {}, echo ? "Posłuchaj i powtórz" : "Twoja kolej"), el("span", {}, echo ? "Dowolna struna. Słucham…" : `Struna ${z.struna}. Słucham…`)),
       el("div", { class: "informacja-przyciski" }, posluchaj, pomin)
     );
 
     let zostalo = limitMs;
     czas.ustaw(zostalo, limitMs);
+    // W Echu czas rusza, gdy dźwięk wybrzmi.
+    let zwloka = 0;
+    if (echo) zwloka = PRZERWA_PRZED_ECHEM_MS + zagrajPoChwili();
+    function zagrajPoChwili() {
+      sesja.egzaminator = ignoruj(sesja.egzaminator, mikrofon.teraz() + PRZERWA_PRZED_ECHEM_MS + 2000 + ECHO_MS);
+      dalej = setTimeout(zagraj, PRZERWA_PRZED_ECHEM_MS);
+      return 2000;
+    }
     let ostatnio = performance.now();
     odliczanie = setInterval(() => {
       const teraz = performance.now();
       const widoczne = !document.hidden && kontener.isConnected;
+      if (zwloka > 0) {
+        zwloka = odlicz(zwloka, teraz - ostatnio, widoczne);
+        ostatnio = teraz;
+        return;
+      }
       zostalo = odlicz(zostalo, teraz - ostatnio, widoczne);
       ostatnio = teraz;
       czas.ustaw(zostalo, limitMs);
@@ -221,6 +257,7 @@ export function uruchomGraj(kontener, dane, opcje) {
       if (strojenie.podpowiedz) sesja.podpowiedzStroju = true;
       gryf.ustawKropke(miejsce, "dobrze", widok.opis.nazwa.length <= 3 ? widok.opis.nazwa : null);
       gryf.blysk(miejsce);
+      odslon();
       dzwiekUI(pierwsza ? "dobrze" : "klik");
       if (punkty) plusPunkty(punkty, blokGryfu);
       informacja.className = "informacja dobrze";
@@ -230,7 +267,7 @@ export function uruchomGraj(kontener, dane, opcje) {
           "div",
           { class: "teksty" },
           el("strong", {}, pierwsza ? "Dobrze!" : "Jest!"),
-          el("span", {}, pierwsza ? `+${punkty} pkt, ${widok.opis.nazwa}, próg ${z.prog}` : `${widok.opis.nazwa}, próg ${z.prog}. Punkty są za trafienie od razu.`)
+          el("span", {}, pierwsza ? `+${punkty} pkt, ${widok.opis.nazwa}${echo ? "" : `, próg ${z.prog}`}` : `${widok.opis.nazwa}${echo ? "" : `, próg ${z.prog}`}. Punkty są za trafienie od razu.`)
         ),
         el("div", { class: "informacja-przyciski" }, sesja.podpowiedzStroju ? el("a", { href: "#stroik", class: "przycisk-a" }, ikona("stroik"), "Nastrój gitarę") : null)
       );
@@ -240,6 +277,12 @@ export function uruchomGraj(kontener, dane, opcje) {
       informacja.querySelector(".teksty").replaceChildren(el("strong", {}, "Jeszcze nie"), el("span", {}, w.wynik.komunikat));
       dzwiekUI("zle");
     }
+  }
+
+  // Po trafieniu albo po czasie: nuta pojawia się na pięciolinii (w Echu była ukryta).
+  function odslon() {
+    if (!echo || !widok) return;
+    widok.blokPieciolinii.replaceChildren(rysujPieciolinie({ nuty: [widok.nuta], nazwa: widok.opis.nazwa, kolory }));
   }
 
   function koniecCzasu() {
@@ -254,6 +297,7 @@ export function uruchomGraj(kontener, dane, opcje) {
     sesja.czas += limitMs / 1000;
     gryf.ustawKropke(miejsce, "neutralna", widok.opis.nazwa.length <= 3 ? widok.opis.nazwa : null);
     gryf.blysk(miejsce);
+    odslon();
     audio.zagrajDzwiek(z.midi, dane.a4);
     informacja.className = "informacja zle";
     informacja.replaceChildren(
@@ -278,7 +322,7 @@ export function uruchomGraj(kontener, dane, opcje) {
     przestanSluchac();
     mikrofon.wylacz();
     const { wynik, punkty, czas } = sesja;
-    const { nagrody } = postep.zglosUkonczenie({ rodzaj: "gra", id: `graj.${trudnosc}`, trudnosc, wynik, maks: DLUGOSC, czas: Math.round(czas), punkty });
+    const { nagrody } = postep.zglosUkonczenie({ rodzaj: "gra", id: `${rodzaj}.${trudnosc}`, trudnosc, wynik, maks: DLUGOSC, czas: Math.round(czas), punkty });
     const rekord = nagrody.some((n) => n.rodzaj === "rekord" && !n.pierwszy);
     kontener.className = "quiz graj";
     kontener.replaceChildren(
