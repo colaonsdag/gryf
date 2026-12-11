@@ -15,7 +15,9 @@ const lekcji = (n) => (n === 1 ? "lekcja" : n >= 2 && n <= 4 ? "lekcje" : "lekcj
 
 // Panel „Co dalej” wspólny dla Akademii i ekranu Start.
 export function panelDalej({ naStart = false } = {}) {
-  const dalej = coDalej(ROZDZIALY, postep.profil().akademia);
+  const akademia = postep.profil().akademia;
+  const dalej = coDalej(ROZDZIALY, akademia);
+  const poczatek = !Object.keys(akademia.lekcje || {}).length;
   if (!dalej) {
     return naStart
       ? null
@@ -37,7 +39,7 @@ export function panelDalej({ naStart = false } = {}) {
       el("p", { class: "cichy-tekst" }, naStart ? `Akademia, rozdział ${r.numer}: ${r.tytul}` : `Rozdział ${r.numer}: ${r.tytul}`),
       el("h2", {}, dalej.tytul)
     ),
-    el("a", { class: "przycisk-a przycisk-glowny", href: dalej.adres }, ikona(dalej.boss ? "korona" : "graj"), dalej.boss ? "Zmierz się" : naStart ? "Kontynuuj lekcję" : "Zacznij")
+    el("a", { class: "przycisk-a przycisk-glowny", href: dalej.adres }, ikona(dalej.boss ? "korona" : "graj"), dalej.boss ? "Zmierz się" : poczatek ? "Zacznij naukę" : naStart ? "Kontynuuj lekcję" : "Zacznij")
   );
 }
 

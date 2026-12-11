@@ -559,6 +559,11 @@ test("Pojedynek: 10 tur na zmianę, zwycięzca, gość nie trafia do profilu", a
 test("Nuty w locie: zła odpowiedź popycha nutę, dobra ją zbija, ucieczki zabierają życia i kończą grę z rekordem", async () => {
   const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
   await strona.clock.install();
+  // Stałe losowanie: ta sama kolejność nut przy każdym uruchomieniu.
+  await strona.addInitScript(() => {
+    let z = 20261211;
+    Math.random = () => (z = (z * 1103515245 + 12345) % 2147483648) / 2147483648;
+  });
   await strona.goto(adres);
   await przywitaj(strona, "Ola");
   await strona.goto(`${adres}#cwicz/lot/latwy`);
@@ -570,8 +575,9 @@ test("Nuty w locie: zła odpowiedź popycha nutę, dobra ją zbija, ucieczki zab
   const zycia = () => strona.locator(".lot-zycia .pelne").count();
   // Przyciski po kolei, aż któryś zbije nutę; złe nie zabierają życia.
   const przyciski = strona.locator(".lot .odpowiedz");
-  for (let i = 0; i < (await przyciski.count()) && (await wynik()) === 0; i++) {
-    await przyciski.nth(i).click();
+  const ile = await przyciski.count();
+  for (let i = 0; i < 3 * ile && (await wynik()) === 0; i++) {
+    await przyciski.nth(i % ile).click();
     await strona.clock.runFor(50);
   }
   assert.equal(await wynik(), 1, "jedna nuta zbita");
@@ -615,6 +621,36 @@ test("Rytm: stukanie razem ze światłami metronomu, jedno pominięte uderzenie,
   const r = aktywny(await dokument(strona)).rekordy["rytm.stuk.sredni"];
   assert.equal(r && r.wynik, 15, `rekord: ${JSON.stringify(r)}`);
   assert.match(await strona.locator(".podsumowanie").innerText(), /94%/);
+  // Rekord widać też w Postępach.
+  await strona.goto(`${adres}#postepy`);
+  const gry = strona.locator(".panel", { has: strona.getByRole("heading", { name: "Rekordy gier" }) });
+  assert.match(await gry.locator(".profil-wiersz", { hasText: "Stukaj w rytm" }).innerText(), /15\/16/);
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("żaden ekran nie pokazuje „null” ani „undefined”", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(KOMPUTER);
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  const adresy = ["", "#akademia", "#akademia/1/r1-l1", "#akademia/1/boss", "#cwicz", "#cwicz/blitz/latwy", "#cwicz/pojedynek", "#cwicz/lot/latwy", "#cwicz/rytm/latwy", "#cwicz/graj/latwy", "#narzedzia", "#postepy"];
+  for (const h of adresy) {
+    await strona.goto(`${adres}${h}`);
+    await strona.waitForTimeout(150);
+    const tekst = await strona.locator("main").innerText();
+    assert.doesNotMatch(tekst, /\bnull\b|\bundefined\b|NaN/, `ekran ${h || "#start"}`);
+  }
+  // Ekrany w trakcie gry.
+  for (const [h, start] of [["#cwicz/lot/latwy", "Start"], ["#cwicz/blitz/latwy", "Start"]]) {
+    await strona.goto(`${adres}${h}`);
+    await strona.getByRole("button", { name: start }).click();
+    await strona.waitForTimeout(300);
+    assert.doesNotMatch(await strona.locator("main").innerText(), /\bnull\b|\bundefined\b|NaN/, `gra ${h}`);
+  }
+  await strona.goto(`${adres}#cwicz/rytm/latwy`);
+  await strona.locator(".karta-trybu", { hasText: "Stukaj" }).click();
+  await strona.waitForTimeout(300);
+  assert.doesNotMatch(await strona.locator("main").innerText(), /\bnull\b|\bundefined\b|NaN/, "gra rytm");
   assert.deepEqual(bledy, []);
   await kontekst.close();
 });

@@ -15,7 +15,7 @@ import { nowyStanEgzaminatora, krokEgzaminatora, porownaj, trybDla } from "../eg
 import { TEMPO, TOLERANCJA_MS, planRytmu, ocenUderzenie, nowyStanRytmu, zapiszUderzenie, podsumujRytm, ocenaUderzenia } from "../rytm-rdzen.js";
 import { odmiana } from "../odmiana.js";
 
-const TAKTY = { gitara: 8, stuk: 4 };
+export const TAKTY = { gitara: 8, stuk: 4 };
 const OPOZNIENIE_STARTU_MS = 700;
 // Pomiar mikrofonu przychodzi co 50 ms, a wykrycie uderzenia spóźnia się o część okna analizy.
 const OPOZNIENIE_MIKROFONU_MS = 60;

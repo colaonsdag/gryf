@@ -1,6 +1,6 @@
 // Ekran „Ćwicz”: wybór poziomu, quizy, powtórka dnia; uruchamia rundy quizu. Ekran „Poznaj gryf”.
 
-import { el, svg } from "../dom.js";
+import { el, svg, zastap } from "../dom.js";
 import * as postep from "../postep.js";
 import { idz } from "../widok.js";
 import { ikona } from "../ikony.js";
@@ -87,7 +87,8 @@ export function ekranCwicz(dane) {
         )
       );
     });
-    element.replaceChildren(
+    zastap(
+      element,
       naglowekEkranu({ tytul: "Ćwicz", podtytul: "Krótkie rundy po 10 pytań. Każda odpowiedź to punkty." }),
       el(
         "div",

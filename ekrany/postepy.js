@@ -12,6 +12,10 @@ import { ODZNAKI, opanowanie, ranga, seriaAktualna, doPowtorki, dodajDni } from 
 import { KOLORY_PROFILU, CELE_DNIA } from "../magazyn-rdzen.js";
 import { slowoDni } from "./start.js";
 import { punktow } from "../odmiana.js";
+import { CWICZENIA_MIKROFONU } from "./graj.js";
+import { idRekorduBlitz } from "./blitz.js";
+import { idRekorduLotu } from "./lot.js";
+import { idRekorduRytmu, TAKTY } from "./rytm.js";
 
 const NAZWY_DNI = ["nd", "pn", "wt", "śr", "cz", "pt", "sb"];
 const NAZWY_KOLOROW = { morski: "morski", koralowy: "koralowy", sloneczny: "słoneczny", sliwkowy: "śliwkowy", lesny: "leśny", niebieski: "niebieski" };
@@ -92,6 +96,17 @@ function pobierzPlik(nazwa, tekst) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+const nut = (w) => `${w} ${w === 1 ? "nuta" : w % 10 >= 2 && w % 10 <= 4 && (w % 100 < 12 || w % 100 > 14) ? "nuty" : "nut"}`;
+
+// Gry i ćwiczenia z mikrofonem: skąd wziąć rekord i jak go opisać.
+const GRY = [
+  { tytul: "Blitz 60 s", ikona: "piorun", odcien: "gra", id: idRekorduBlitz, opis: nut },
+  { tytul: "Nuty w locie", ikona: "nuta", odcien: "gra", id: idRekorduLotu, opis: nut },
+  ...Object.entries(CWICZENIA_MIKROFONU).map(([rodzaj, c]) => ({ tytul: c.tytul, ikona: c.ikona, odcien: "graj", id: (t) => `${rodzaj}.${t}`, opis: (w) => `${w}/10` })),
+  { tytul: "Rytm: gra na gitarze", ikona: "metronom", odcien: "graj", id: (t) => idRekorduRytmu("gitara", t), opis: (w) => `${w}/${TAKTY.gitara}` },
+  { tytul: "Rytm: Stukaj w rytm", ikona: "metronom", odcien: "graj", id: (t) => idRekorduRytmu("stuk", t), opis: (w) => `${w}/${TAKTY.stuk * 4}` },
+];
 
 export function ekranPostepy(dane, odswiezWszystko) {
   const element = el("section", { class: "ekran", id: "ekran-postepy", hidden: true });
@@ -249,6 +264,37 @@ export function ekranPostepy(dane, odswiezWszystko) {
                 TRUDNOSCI.map((t, i) => {
                   const w = p.rekordy[`${q.rodzaj}.${t}`];
                   return el("span", { class: w ? "rekord-poziomu jest" : "rekord-poziomu" }, el("small", { "aria-label": POZIOMY[t].nazwa }, "★".repeat(i + 1)), w ? `${w.wynik}/10` : "–");
+                })
+              )
+            ),
+            el("span")
+          )
+        )
+      )
+    );
+
+    const rekordyGier = el(
+      "div",
+      { class: "panel" },
+      el("div", { class: "panel-naglowek" }, el("h2", {}, "Rekordy gier")),
+      el(
+        "div",
+        { class: "lista-profili" },
+        GRY.map((g) =>
+          el(
+            "div",
+            { class: "profil-wiersz" },
+            el("span", { class: "kafel-ikona", "data-odcien": g.odcien }, ikona(g.ikona)),
+            el(
+              "div",
+              { class: "teksty" },
+              el("strong", {}, g.tytul),
+              el(
+                "div",
+                { class: "rekordy-poziomy" },
+                TRUDNOSCI.map((t, i) => {
+                  const w = p.rekordy[g.id(t)];
+                  return el("span", { class: w ? "rekord-poziomu jest" : "rekord-poziomu" }, el("small", { "aria-label": POZIOMY[t].nazwa }, "★".repeat(i + 1)), w ? g.opis(w.wynik) : "–");
                 })
               )
             ),
@@ -427,6 +473,7 @@ export function ekranPostepy(dane, odswiezWszystko) {
       mapaNutPanel,
       odznaki,
       rekordy,
+      rekordyGier,
       profile,
       ustawienia,
       kopia

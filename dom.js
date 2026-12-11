@@ -27,6 +27,12 @@ export function el(tag, atrybuty, ...dzieci) {
   return dolacz(w, dzieci);
 }
 
+// Jak replaceChildren, ale pomija null, undefined i false (replaceChildren wypisałby „null”).
+export function zastap(rodzic, ...dzieci) {
+  rodzic.replaceChildren();
+  return dolacz(rodzic, dzieci);
+}
+
 export function svg(tag, atrybuty, ...dzieci) {
   const w = document.createElementNS(SVG_NS, tag);
   ustaw(w, atrybuty);
