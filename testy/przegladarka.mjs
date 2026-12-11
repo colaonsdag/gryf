@@ -555,3 +555,66 @@ test("Pojedynek: 10 tur na zmianę, zwycięzca, gość nie trafia do profilu", a
   assert.deepEqual(bledy, []);
   await kontekst.close();
 });
+
+test("Nuty w locie: zła odpowiedź popycha nutę, dobra ją zbija, ucieczki zabierają życia i kończą grę z rekordem", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await strona.clock.install();
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz/lot/latwy`);
+  await strona.getByRole("button", { name: "Start" }).click();
+  await strona.locator(".lot .odpowiedz").first().waitFor();
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), true);
+  await strona.clock.runFor(500);
+  const wynik = () => strona.locator(".lot .licznik-quizu").innerText().then((t) => Number(t.trim()));
+  const zycia = () => strona.locator(".lot-zycia .pelne").count();
+  // Przyciski po kolei, aż któryś zbije nutę; złe nie zabierają życia.
+  const przyciski = strona.locator(".lot .odpowiedz");
+  for (let i = 0; i < (await przyciski.count()) && (await wynik()) === 0; i++) {
+    await przyciski.nth(i).click();
+    await strona.clock.runFor(50);
+  }
+  assert.equal(await wynik(), 1, "jedna nuta zbita");
+  assert.equal(await zycia(), 3, "złe odpowiedzi nie zabierają życia");
+  // Bez odpowiedzi nuty dolatują do klucza: trzy ucieczki kończą grę.
+  for (let i = 0; i < 60 && !(await strona.locator("#lot-koniec").count()); i++) await strona.clock.runFor(1000);
+  await strona.locator("#lot-koniec").waitFor();
+  const r = aktywny(await dokument(strona)).rekordy["lot.latwy"];
+  assert.equal(r && r.wynik, 1, `rekord: ${JSON.stringify(r)}`);
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), false);
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("Rytm: stukanie razem ze światłami metronomu, jedno pominięte uderzenie, wynik 15/16 zapisany", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await strona.clock.install();
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz/rytm/sredni`);
+  await strona.locator(".karta-trybu", { hasText: "Stukaj" }).click();
+  // Uczeń stuka, gdy zapala się światło taktu (po wejściu); szóste uderzenie pomija.
+  await strona.evaluate(() => {
+    let ost = -1;
+    let n = 0;
+    new MutationObserver(() => {
+      const sw = document.querySelector(".swiatla-taktu");
+      if (!sw || sw.classList.contains("wstep")) return;
+      const i = [...sw.children].findIndex((x) => x.classList.contains("teraz"));
+      if (i < 0 || i === ost) return;
+      ost = i;
+      n += 1;
+      if (n !== 6) document.querySelector(".pad-rytmu").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  });
+  // Spacja w czasie wejścia nie liczy się jako uderzenie.
+  await strona.clock.runFor(1500);
+  await strona.keyboard.press("Space");
+  for (let i = 0; i < 40 && !(await strona.locator("#rytm-koniec").count()); i++) await strona.clock.runFor(500);
+  await strona.locator("#rytm-koniec").waitFor();
+  const r = aktywny(await dokument(strona)).rekordy["rytm.stuk.sredni"];
+  assert.equal(r && r.wynik, 15, `rekord: ${JSON.stringify(r)}`);
+  assert.match(await strona.locator(".podsumowanie").innerText(), /94%/);
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});

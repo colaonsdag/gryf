@@ -3116,3 +3116,177 @@ dialog.okno .gryfek {
     animation: none;
   }
 }
+
+/* ——— Nuty w locie ——— */
+
+.lot-scena {
+  overflow: hidden;
+  border-radius: var(--r-sredni);
+  background: #fffdf7;
+  box-shadow: var(--cien-1);
+}
+
+[data-motyw="scena"] .lot-scena {
+  background: #f8f3e6;
+}
+
+.lot-plotno {
+  display: block;
+}
+
+.lot-zycia {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.lot-zycia .ikona-ui {
+  width: 26px;
+  height: 26px;
+}
+
+.lot-zycia .pelne {
+  color: var(--zle);
+}
+
+.lot-zycia .pelne .ikona-ui {
+  fill: currentColor;
+}
+
+.lot-zycia .puste {
+  color: var(--linia);
+}
+
+/* ——— Rytm ——— */
+
+.wybor-trybu {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 560px);
+}
+
+@media (min-width: 640px) {
+  .wybor-trybu {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.karta-trybu {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-height: 0;
+  padding: 16px;
+  border-radius: var(--r-sredni);
+  text-align: left;
+  box-shadow: inset 0 0 0 2px var(--linia), 0 3px 0 var(--linia);
+}
+
+.karta-trybu .ikona-ui {
+  width: 30px;
+  height: 30px;
+  color: var(--plomien);
+}
+
+.karta-trybu strong {
+  font-family: var(--czcionka-tytul);
+  font-size: 1.15rem;
+}
+
+.karta-trybu span {
+  color: var(--cichy);
+  font-weight: 600;
+}
+
+.rytm-postep {
+  min-width: 0;
+}
+
+.rytm-licznik {
+  font-family: var(--czcionka-tytul);
+  font-size: 1.4rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.swiatla-taktu {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 0;
+}
+
+.swiatla-taktu span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--tlo-2);
+  transition: background 60ms, transform 60ms;
+}
+
+.swiatla-taktu span.raz {
+  width: 52px;
+  height: 52px;
+}
+
+.swiatla-taktu span.teraz {
+  background: var(--zloto);
+  transform: scale(1.12);
+}
+
+.swiatla-taktu.wstep span.teraz {
+  background: var(--atrament);
+}
+
+.rytm-nuta {
+  position: relative;
+}
+
+.podpis-rytmu {
+  font-family: var(--czcionka-tytul);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.rytm-ocena {
+  min-height: 1.6em;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.rytm-ocena.dobrze strong { color: var(--dobrze); }
+.rytm-ocena.zle strong { color: var(--zle); }
+
+.rytm-ocena span {
+  color: var(--cichy);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pad-rytmu {
+  flex-direction: column;
+  min-height: 200px;
+  border-radius: var(--r-duzy);
+  background: var(--palisander);
+  color: var(--kosc);
+  font-family: var(--czcionka-tytul);
+  font-size: 1.6rem;
+  touch-action: manipulation;
+  box-shadow: inset 0 -6px 0 rgb(0 0 0 / 25%);
+}
+
+.pad-rytmu .ikona-ui {
+  width: 48px;
+  height: 48px;
+}
+
+.pad-rytmu:active:not(:disabled) {
+  background: var(--palisander-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swiatla-taktu span {
+    transition: none;
+  }
+}

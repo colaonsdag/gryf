@@ -10,6 +10,8 @@ import { uruchomGraj, CWICZENIA_MIKROFONU } from "./graj.js";
 import { pokazSciezke } from "./sciezka.js";
 import { uruchomBlitz, idRekorduBlitz } from "./blitz.js";
 import { uruchomPojedynek } from "./pojedynek.js";
+import { uruchomLot, idRekorduLotu } from "./lot.js";
+import { uruchomRytm } from "./rytm.js";
 import { zbudujPoznaj } from "../poznaj.js";
 import { rysujPieciolinie } from "../pieciolinia.js";
 import { zbudujGryf } from "../gryf.js";
@@ -33,6 +35,11 @@ function obrazek(rodzaj, dane) {
     if (rodzaj === "progi") gryf.zaznacz(miejsce(2, 3), "neutralna");
   }
   return ramka;
+}
+
+function rekordLotu(p, trudnosc) {
+  const r = p.rekordy[idRekorduLotu(trudnosc)];
+  return r ? `Rekord: ${r.wynik}.` : "";
 }
 
 function rekordBlitz(p, trudnosc) {
@@ -105,6 +112,7 @@ export function ekranCwicz(dane) {
           "div",
           { class: "siatka-kafli" },
           kafel({ tytul: "Blitz 60 s", opis: `Ile nut nazwiesz w minutę? ${rekordBlitz(p, trudnosc)}`, nazwaIkony: "piorun", href: `#cwicz/blitz/${trudnosc}`, odcien: "gra" }),
+          kafel({ tytul: "Nuty w locie", opis: `Nazwij nutę, zanim doleci do klucza. Trzy życia. ${rekordLotu(p, trudnosc)}`, nazwaIkony: "nuta", href: `#cwicz/lot/${trudnosc}`, odcien: "gra" }),
           kafel({ tytul: "Pojedynek", opis: "Dwie osoby na jednym telefonie, na zmianę po 5 nut.", nazwaIkony: "tarcza", href: "#cwicz/pojedynek", odcien: "gra" })
         )
       ),
@@ -119,6 +127,7 @@ export function ekranCwicz(dane) {
           Object.entries(CWICZENIA_MIKROFONU).map(([rodzaj, c]) =>
             kafel({ tytul: c.tytul, opis: `${c.kafel} ${rekordGraj(p, rodzaj, trudnosc)}`, nazwaIkony: c.ikona, href: `#cwicz/${rodzaj}/${trudnosc}`, odcien: "graj", znaczek: "beta" })
           ),
+          kafel({ tytul: "Rytm", opis: "Graj nutę na „raz” razem z metronomem albo stukaj w rytm.", nazwaIkony: "metronom", href: `#cwicz/rytm/${trudnosc}`, odcien: "graj", znaczek: "beta" }),
           kafel({ tytul: "Ścieżka", opis: "Melodia nuta po nucie: graj, a kursor idzie dalej.", nazwaIkony: "nuta", href: "#cwicz/sciezka", odcien: "graj", znaczek: "beta" })
         )
       ),
@@ -190,6 +199,12 @@ export function ekranCwicz(dane) {
       } else if (parametry[0] === "blitz") {
         this.tytul = "Blitz";
         pokazGre(uruchomBlitz, sprawdzTrudnosc(parametry[1] || postep.profil().ustawienia.trudnosc));
+      } else if (parametry[0] === "lot") {
+        this.tytul = "Nuty w locie";
+        pokazGre(uruchomLot, sprawdzTrudnosc(parametry[1] || postep.profil().ustawienia.trudnosc));
+      } else if (parametry[0] === "rytm") {
+        this.tytul = "Rytm";
+        pokazGre(uruchomRytm, sprawdzTrudnosc(parametry[1] || postep.profil().ustawienia.trudnosc));
       } else if (parametry[0] === "pojedynek") {
         this.tytul = "Pojedynek";
         pokazGre(uruchomPojedynek, postep.profil().ustawienia.trudnosc);
