@@ -101,15 +101,18 @@ export function kluczPytania(p, odpowiedz, dane) {
 }
 
 // ——— Lekcje ———
-// Kroki: wyjasnienie {tytul, tekst[], ilustracja?}; pokaz {tytul, tekst[], animacja {rodzaj: gryf|pieciolinia, kolejno[]}};
+// Kroki: wyjasnienie {tytul, tekst[], ilustracja?, odnosnik? {adres: "#…", tekst}}; pokaz {tytul, tekst[], animacja {rodzaj: gryf|pieciolinia, kolejno[]}};
 // sprobuj {pytanie}; test {pytania[]}.
 
 function sprawdzIlustracje(il, dane) {
   if (il === undefined) return [];
   if (!czyObiekt(il)) return ["ilustracja nie jest obiektem"];
   if (il.rodzaj === "gryf") {
-    const zle = (il.kropki || []).filter((k) => !miejsce(dane, k.struna, k.prog));
-    return zle.length ? ["ilustracja: kropka poza gryfem"] : [];
+    const kropki = il.kropki || [];
+    if (kropki.some((k) => !miejsce(dane, k.struna, k.prog))) return ["ilustracja: kropka poza gryfem"];
+    // Litera, która wygląda jak nazwa dźwięku, musi pasować do dźwięku w tym miejscu (bez wielkości liter i znaków oktawy, np. e¹).
+    const zla = kropki.find((k) => typeof k.litera === "string" && /^[a-h]/i.test(k.litera) && ![miejsce(dane, k.struna, k.prog).nazwa, miejsce(dane, k.struna, k.prog).nazwa_b].includes(k.litera.toLowerCase().replace(/[^a-z]/g, "")));
+    return zla ? [`ilustracja: litera ${zla.litera} nie pasuje do miejsca ${zla.struna}-${zla.prog}`] : [];
   }
   if (il.rodzaj === "pieciolinia") return (il.nuty || []).every((n) => zMidi(dane, typeof n === "number" ? n : n.midi)) ? [] : ["ilustracja: nuta poza gryfem"];
   if (il.rodzaj === "maskotka") return [];
@@ -125,6 +128,7 @@ export function sprawdzLekcje(lekcja, dane) {
     if (!czyObiekt(k)) return b.push(`${gdzie}: nie jest obiektem`);
     if (k.typ === "wyjasnienie" || k.typ === "pokaz") {
       if (typeof k.tytul !== "string" || !Array.isArray(k.tekst) || k.tekst.length === 0) b.push(`${gdzie}: brak tytułu lub tekstu`);
+      if (k.odnosnik !== undefined && !(czyObiekt(k.odnosnik) && typeof k.odnosnik.adres === "string" && k.odnosnik.adres.startsWith("#") && typeof k.odnosnik.tekst === "string" && k.odnosnik.tekst)) b.push(`${gdzie}: odnośnik musi mieć adres ekranu (#…) i tekst`);
       b.push(...sprawdzIlustracje(k.ilustracja, dane).map((x) => `${gdzie}: ${x}`));
       if (k.typ === "pokaz") {
         const a = k.animacja;

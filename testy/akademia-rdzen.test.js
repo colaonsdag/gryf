@@ -94,6 +94,22 @@ test("lekcja: kroki znanych typów z wymaganymi polami", () => {
   assert.ok(sprawdzLekcje({ ...lekcja, kroki: [{ typ: "pokaz", tytul: "a", tekst: ["b"], animacja: { rodzaj: "gryf", kolejno: [{ struna: 9, prog: 0 }] } }] }, dane).length > 0);
 });
 
+test("lekcja: odnośnik w wyjaśnieniu prowadzi do ekranu aplikacji", () => {
+  const z = (odnosnik) => sprawdzLekcje({ id: "r7-l4", tytul: "T", kroki: [{ typ: "wyjasnienie", tytul: "a", tekst: ["b"], odnosnik }] }, dane);
+  assert.deepEqual(z({ adres: "#cwicz/sciezka/kotek", tekst: "Zagraj" }), []);
+  assert.ok(z({ adres: "https://example.com", tekst: "Zagraj" }).length > 0);
+  assert.ok(z({ adres: "#cwicz" }).length > 0);
+  assert.ok(z("#cwicz").length > 0);
+});
+
+test("lekcja: litery nut na rysunku gryfu zgadzają się z dźwiękiem w tym miejscu", () => {
+  const z = (litera) => sprawdzLekcje({ id: "r1-l1", tytul: "T", kroki: [{ typ: "wyjasnienie", tytul: "a", tekst: ["b"], ilustracja: { rodzaj: "gryf", kropki: [{ struna: 6, prog: 5, litera }] } }] }, dane);
+  assert.deepEqual(z("A"), []);
+  assert.deepEqual(z("a"), []);
+  assert.deepEqual(z("5"), []);
+  assert.ok(z("h").length > 0);
+});
+
 test("ocena odpowiedzi każdego typu", () => {
   assert.equal(ocenOdpowiedz({ typ: "wybor", opcje: ["a", "b"], dobra: 1 }, 1, dane), true);
   assert.equal(ocenOdpowiedz({ typ: "wybor", opcje: ["a", "b"], dobra: 1 }, 0, dane), false);
