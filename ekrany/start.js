@@ -9,6 +9,8 @@ import { zbudujGryf } from "../gryf.js";
 import { zbudujDodaj } from "../telefon.js";
 import { QUIZY } from "../quizy.js";
 import { opanowanie, postepDnia, ranga, seriaAktualna, doPowtorki } from "../postep-rdzen.js";
+import { dopasujDoPoziomu } from "../quiz-rdzen.js";
+import { punktow } from "../odmiana.js";
 
 function powitanieDnia(godzina) {
   if (godzina < 5) return "Dobry wieczór";
@@ -17,12 +19,8 @@ function powitanieDnia(godzina) {
   return "Dobry wieczór";
 }
 
-function slowoRzecz(n) {
-  if (n === 1) return "rzecz";
-  const j = n % 10;
-  const d = n % 100;
-  return j >= 2 && j <= 4 && !(d >= 12 && d <= 14) ? "rzeczy" : "rzeczy";
-}
+// 1 rzecz, 2 rzeczy, 5 rzeczy: dopełniacz liczby mnogiej brzmi tak samo.
+const slowoRzecz = (n) => (n === 1 ? "rzecz" : "rzeczy");
 
 export function slowoDni(n) {
   return n === 1 ? "dzień" : "dni";
@@ -38,13 +36,13 @@ export function ekranStart(dane) {
     const dzien = postepDnia(p, dzis);
     const seria = seriaAktualna(p, dzis);
     const r = ranga(p.punkty);
-    const zalegle = doPowtorki(p, dzis, 10).length;
+    const zalegle = dane ? dopasujDoPoziomu(doPowtorki(p, dzis, 200), p.ustawienia.trudnosc, dane).slice(0, 10).length : 0;
     const nastroj = dzien.gotowe ? "swieto" : dzien.punkty > 0 ? "radosc" : "zacheta";
     const imie = p.imie ? `, ${p.imie}` : "";
     const zdanie = dzien.gotowe
       ? "Cel dnia zdobyty. Każda kolejna runda to punkty ekstra."
       : dzien.punkty > 0
-        ? `Do celu dnia brakuje ${dzien.cel - dzien.punkty} punktów.`
+        ? `Do celu dnia brakuje ${punktow(dzien.cel - dzien.punkty)}.`
         : "Krótka runda na rozgrzewkę? Dziesięć pytań i gotowe.";
 
     const powitanie = el(
@@ -79,7 +77,7 @@ export function ekranStart(dane) {
       el("div", { class: "panel-naglowek" }, el("h2", {}, "Ranga"), el("span", { class: "chip chip-punkty liczby" }, ikona("gwiazda"), String(p.punkty))),
       el("span", { class: "ranga-nazwa" }, r.nazwa),
       pasekPostepu(r.procent, "Postęp do następnej rangi"),
-      el("span", { class: "ranga-opis" }, r.nastepna ? `Jeszcze ${r.doNastepnej} punktów do rangi ${r.nastepna.nazwa}` : "Najwyższa ranga. Mistrzostwo!")
+      el("span", { class: "ranga-opis" }, r.nastepna ? `Jeszcze ${punktow(r.doNastepnej)} do rangi ${r.nastepna.nazwa}` : "Najwyższa ranga. Mistrzostwo!")
     );
 
     const powtorka = el(
@@ -94,13 +92,16 @@ export function ekranStart(dane) {
       el("a", { href: "#cwicz/powtorka", class: "przycisk-a przycisk-glowny" }, ikona("graj"), "Zacznij")
     );
 
+    // Bez danych o dźwiękach (nieudane pobranie) Start działa, tylko bez mapy.
     const ramkaMapy = el("div", { class: "gryf-ramka mapa" });
-    const gryf = zbudujGryf(ramkaMapy, dane, { etykieta: "Mapa opanowania gryfu" });
-    gryf.pokazMape((m) => {
-      const s = p.umiejetnosci[`miejsce:${m.struna}-${m.prog}`];
-      return s ? opanowanie(s) : null;
-    });
-    const mapa = el(
+    if (dane) {
+      const gryf = zbudujGryf(ramkaMapy, dane, { etykieta: "Mapa opanowania gryfu" });
+      gryf.pokazMape((m) => {
+        const s = p.umiejetnosci[`miejsce:${m.struna}-${m.prog}`];
+        return s ? opanowanie(s) : null;
+      });
+    }
+    const mapa = !dane ? null : el(
       "div",
       { class: "panel" },
       el("div", { class: "panel-naglowek" }, el("h2", {}, "Twój gryf"), el("a", { href: "#postepy", class: "cichy-tekst" }, "Wszystkie postępy")),

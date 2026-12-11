@@ -11,7 +11,7 @@ import { rysujPieciolinie } from "../pieciolinia.js";
 import { zbudujGryf } from "../gryf.js";
 import { POZIOMY, sprawdzTrudnosc } from "../trudnosc-rdzen.js";
 import { doPowtorki } from "../postep-rdzen.js";
-import { rundaPowtorki, opisWyniku, kluczWyniku } from "../quiz-rdzen.js";
+import { rundaPowtorki, opisWyniku, kluczWyniku, dopasujDoPoziomu } from "../quiz-rdzen.js";
 
 // Rysunek na karcie quizu pokazuje, na co będzie się patrzeć.
 function obrazek(rodzaj, dane) {
@@ -45,7 +45,7 @@ export function ekranCwicz(dane) {
     const p = postep.profil();
     const trudnosc = p.ustawienia.trudnosc;
     const opisPoziomu = el("p", { class: "cichy-tekst" }, `Poziom ${POZIOMY[trudnosc].nazwa}: ${POZIOMY[trudnosc].opis}, ${POZIOMY[trudnosc].czasS} s na odpowiedź, punkty ×${POZIOMY[trudnosc].mnoznik}.`);
-    const zalegle = doPowtorki(p, postep.dzis(), 10).length;
+    const zalegle = dopasujDoPoziomu(doPowtorki(p, postep.dzis(), 200), trudnosc, dane).slice(0, 10).length;
     const karty = QUIZY.map((q) => {
       const rekord = p.rekordy[kluczWyniku(q.rodzaj, trudnosc)];
       return el(
@@ -113,7 +113,7 @@ export function ekranCwicz(dane) {
   function pokazPowtorke() {
     zakonczRunde();
     const p = postep.profil();
-    const { trudnosc, pytania } = rundaPowtorki(doPowtorki(p, postep.dzis(), 10), p.ustawienia.trudnosc, dane, Math.random, postep.wagaDla);
+    const { trudnosc, pytania } = rundaPowtorki(doPowtorki(p, postep.dzis(), 200), p.ustawienia.trudnosc, dane, Math.random, postep.wagaDla);
     const kontener = el("div", { class: "quiz" });
     element.replaceChildren(kontener);
     runda = uruchomQuiz(kontener, dane, { rodzaj: "mieszany", trudnosc, pytania, idRekordu: `powtorka.${trudnosc}`, naZamkniecie: () => idz("start") });

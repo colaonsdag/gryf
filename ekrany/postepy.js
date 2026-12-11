@@ -11,6 +11,7 @@ import { TRUDNOSCI, POZIOMY } from "../trudnosc-rdzen.js";
 import { ODZNAKI, opanowanie, ranga, seriaAktualna, doPowtorki, dodajDni } from "../postep-rdzen.js";
 import { KOLORY_PROFILU, CELE_DNIA } from "../magazyn-rdzen.js";
 import { slowoDni } from "./start.js";
+import { punktow } from "../odmiana.js";
 
 const NAZWY_DNI = ["nd", "pn", "wt", "śr", "cz", "pt", "sb"];
 const NAZWY_KOLOROW = { morski: "morski", koralowy: "koralowy", sloneczny: "słoneczny", sliwkowy: "śliwkowy", lesny: "leśny", niebieski: "niebieski" };
@@ -158,7 +159,7 @@ export function ekranPostepy(dane, odswiezWszystko) {
       { class: "panel" },
       el("div", { class: "panel-naglowek" }, el("h2", {}, r.nazwa), el("span", { class: "chip chip-punkty liczby" }, ikona("gwiazda"), `${p.punkty} pkt`)),
       pasekPostepu(r.procent, "Postęp do następnej rangi"),
-      el("p", { class: "cichy-tekst" }, r.nastepna ? `${r.doNastepnej} punktów do rangi ${r.nastepna.nazwa}.` : "Najwyższa ranga zdobyta."),
+      el("p", { class: "cichy-tekst" }, r.nastepna ? `${punktow(r.doNastepnej)} do rangi ${r.nastepna.nazwa}.` : "Najwyższa ranga zdobyta."),
       el(
         "div",
         { class: "statystyki" },
@@ -390,7 +391,9 @@ export function ekranPostepy(dane, odswiezWszystko) {
       "div",
       { class: "panel bez-druku" },
       el("div", { class: "panel-naglowek" }, el("h2", {}, "Kopia postępów")),
-      el("p", { class: "cichy-tekst" }, "Postępy są zapisane tylko na tym urządzeniu. Przy zmianie telefonu zapisz kopię do pliku i wczytaj ją na nowym."),
+      postep.trwaly()
+        ? el("p", { class: "cichy-tekst" }, "Postępy są zapisane tylko na tym urządzeniu. Przy zmianie telefonu zapisz kopię do pliku i wczytaj ją na nowym.")
+        : el("p", { class: "ostrzezenie" }, "Ta przeglądarka nie pozwala zapisać postępów (np. w trybie prywatnym). Zapisz kopię do pliku przed zamknięciem strony."),
       el(
         "div",
         { class: "rzad" },

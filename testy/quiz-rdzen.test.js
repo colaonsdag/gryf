@@ -55,17 +55,24 @@ test("sprawdzanie odpowiedzi bez zmian", () => {
   assert.equal(sprawdz({ rodzaj: "progi", struna: 2, prog: 1 }, null), false);
 });
 
-test("powtórka: pytania z zaległych umiejętności, poziom pokrywa wszystkie", async () => {
-  const { rundaPowtorki } = await import("../quiz-rdzen.js");
-  const klucze = ["miejsce:6-8", "nuta:8:krzyzyk", "sluch:4"];
+test("powtórka zostaje na poziomie ucznia: trudniejsze umiejętności czekają", async () => {
+  const { rundaPowtorki, dopasujDoPoziomu } = await import("../quiz-rdzen.js");
+  const klucze = ["miejsce:6-8", "nuta:8:krzyzyk", "sluch:4", "miejsce:1-1"];
+  assert.deepEqual(dopasujDoPoziomu(klucze, "latwy", dane), ["sluch:4", "miejsce:1-1"]);
+  assert.deepEqual(dopasujDoPoziomu(klucze, "trudny", dane), klucze);
   const { trudnosc, pytania } = rundaPowtorki(klucze, "latwy", dane, rng(3));
+  assert.equal(trudnosc, "latwy");
   assert.equal(pytania.length, DLUGOSC_RUNDY);
-  assert.equal(trudnosc, "trudny");
   const wylosowane = pytania.map((p) => kluczUmiejetnosci(p, dane));
-  for (const k of klucze) assert.ok(wylosowane.includes(k), k);
+  assert.ok(wylosowane.includes("sluch:4") && wylosowane.includes("miejsce:1-1"));
+  assert.ok(!wylosowane.includes("miejsce:6-8") && !wylosowane.includes("nuta:8:krzyzyk"));
   assert.equal(pytania.find((p) => kluczUmiejetnosci(p, dane) === "sluch:4").rodzaj, "dzwiek");
+  const r = rundaPowtorki(klucze, "trudny", dane, rng(3));
+  assert.equal(r.trudnosc, "trudny");
+  for (const k of klucze) assert.ok(r.pytania.map((p) => kluczUmiejetnosci(p, dane)).includes(k), k);
   const r2 = rundaPowtorki([], "latwy", dane, rng(4));
   assert.equal(r2.trudnosc, "latwy");
   assert.equal(r2.pytania.length, DLUGOSC_RUNDY);
   assert.ok(new Set(r2.pytania.map((p) => p.rodzaj)).size >= 2);
 });
+

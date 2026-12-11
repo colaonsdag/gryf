@@ -102,7 +102,7 @@ async function start() {
   if (ciemnySystem) ciemnySystem.addEventListener("change", zastosujWyglad);
 
   uruchomRouter();
-  if (!postep.profil().imie) {
+  if (postep.nowy()) {
     await powitajNowego();
     odswiezPasek();
     if (aktualnyEkran() === "start") pokaz();

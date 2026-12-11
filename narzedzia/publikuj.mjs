@@ -6,10 +6,16 @@ import { dirname, join } from "node:path";
 import { czyPlikAplikacji, skrotTresci, zlozSw } from "./publikuj-rdzen.mjs";
 
 const korzen = join(dirname(fileURLToPath(import.meta.url)), "..");
-const sledzone = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: korzen, encoding: "utf8" })
+const sledzone = execFileSync("git", ["ls-files", "--cached"], { cwd: korzen, encoding: "utf8" })
   .split("\n")
   .filter(Boolean);
 const pliki = [...new Set(sledzone)].filter(czyPlikAplikacji).sort();
+// Tylko pliki dodane do gita: plik, którego nie ma w repozytorium, dałby 404 przy instalacji i zepsuł offline.
+const niedodane = execFileSync("git", ["ls-files", "--others", "--exclude-standard"], { cwd: korzen, encoding: "utf8" })
+  .split("\n")
+  .filter(Boolean)
+  .filter(czyPlikAplikacji);
+if (niedodane.length) console.warn(`Uwaga: pliki aplikacji spoza gita (pominięte, dodaj je przez git add): ${niedodane.join(", ")}`);
 const tresci = pliki.map((p) => [p, readFileSync(join(korzen, p))]);
 const szablon = readFileSync(join(korzen, "narzedzia/sw-szablon.js"), "utf8").replace(/^\/\/.*\n\n/, "");
 const sw = zlozSw({

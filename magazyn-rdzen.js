@@ -132,6 +132,13 @@ function parsuj(surowy) {
 }
 
 // surowy: tekst z localStorage albo obiekt. stare: {wyniki} z dawnych kluczy.
+// Czy zapis da się odczytać bez utraty danych (brak zapisu też jest w porządku).
+export function czyCzytelny(surowy) {
+  if (surowy === null || surowy === undefined) return true;
+  const d = parsuj(surowy);
+  return czyObiekt(d) && d.wersja === WERSJA && czyObiekt(d.profile) && Object.keys(d.profile).length > 0;
+}
+
 export function migruj(surowy, stare = {}, teraz = 0) {
   const d = parsuj(surowy);
   if (czyObiekt(d) && d.wersja === WERSJA && czyObiekt(d.profile)) {
@@ -139,7 +146,7 @@ export function migruj(surowy, stare = {}, teraz = 0) {
     for (const [id, p] of Object.entries(d.profile)) profile[id] = poprawProfil(p, id, teraz);
     const ids = Object.keys(profile);
     if (ids.length > 0) {
-      return { wersja: WERSJA, aktywny: profile[d.aktywny] ? d.aktywny : ids[0], profile };
+      return { wersja: WERSJA, aktywny: typeof d.aktywny === "string" && Object.hasOwn(profile, d.aktywny) ? d.aktywny : ids[0], profile };
     }
   }
   const p = nowyProfil({ id: "p1", teraz });

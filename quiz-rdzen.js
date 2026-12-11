@@ -150,7 +150,7 @@ export function opisWyniku(w) {
 }
 
 const KOLEJNOSC_TRUDNOSCI = ["latwy", "sredni", "trudny"];
-const trudniejszy = (a, b) => (KOLEJNOSC_TRUDNOSCI.indexOf(a) >= KOLEJNOSC_TRUDNOSCI.indexOf(b) ? a : b);
+const najwyzej = (t, poziom) => KOLEJNOSC_TRUDNOSCI.indexOf(t) <= KOLEJNOSC_TRUDNOSCI.indexOf(poziom);
 
 function trudnoscMiejsca(m) {
   if (m.prog > 5) return "trudny";
@@ -184,18 +184,25 @@ function pytanieZKlucza(klucz, dane) {
   return null;
 }
 
-// Runda powtórki: zaległe umiejętności (klucze) + dopełnienie losowe. Poziom rośnie, jeśli pytania tego wymagają.
+// Zaległe umiejętności, które da się ćwiczyć na poziomie ucznia (trudniejsze czekają, aż uczeń sam podniesie poziom).
+export function dopasujDoPoziomu(klucze, trudnosc, dane) {
+  const poziom = sprawdzTrudnosc(trudnosc);
+  return klucze.filter((k) => {
+    const w = pytanieZKlucza(k, dane);
+    return w !== null && najwyzej(w.t, poziom);
+  });
+}
+
+// Runda powtórki na poziomie ucznia: zaległe umiejętności z tego poziomu + dopełnienie losowe.
 export function rundaPowtorki(klucze, trudnoscProfilu, dane, rng, waga = () => 1) {
-  let trudnosc = sprawdzTrudnosc(trudnoscProfilu);
+  const trudnosc = sprawdzTrudnosc(trudnoscProfilu);
   const wybrane = [];
   const znane = new Set();
-  for (const k of klucze) {
+  for (const k of dopasujDoPoziomu(klucze, trudnosc, dane)) {
     if (wybrane.length >= DLUGOSC_RUNDY) break;
-    const w = pytanieZKlucza(k, dane);
-    if (!w || znane.has(k)) continue;
+    if (znane.has(k)) continue;
     znane.add(k);
-    wybrane.push(w.p);
-    trudnosc = trudniejszy(trudnosc, w.t);
+    wybrane.push(pytanieZKlucza(k, dane).p);
   }
   let proby = 0;
   while (wybrane.length < DLUGOSC_RUNDY && proby < 50) {

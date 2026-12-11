@@ -66,3 +66,19 @@ test("kopia: obce, uszkodzone i za duże pliki są odrzucane", () => {
   assert.equal(importuj("x".repeat(MAKS_ROZMIAR_KOPII + 1)).ok, false);
   assert.match(importuj("nie json").blad, /plik/i);
 });
+
+test("aktywny wskazujący na odziedziczoną nazwę (np. toString) nie psuje startu", () => {
+  const d = migruj(JSON.stringify({ wersja: WERSJA, aktywny: "toString", profile: { p1: {} } }), {}, 0);
+  assert.equal(d.aktywny, "p1");
+  const z = migruj(JSON.stringify({ wersja: WERSJA, aktywny: "__proto__", profile: { p1: {} } }), {}, 0);
+  assert.equal(z.aktywny, "p1");
+});
+
+test("czytelność zapisu: tylko poprawny dokument tej wersji jest czytelny", async () => {
+  const { czyCzytelny } = await import("../magazyn-rdzen.js");
+  assert.equal(czyCzytelny(null), true, "brak zapisu to nie błąd");
+  assert.equal(czyCzytelny(JSON.stringify(migruj(null, {}, 0))), true);
+  for (const zly of ["{", "[]", JSON.stringify({ wersja: 99, profile: {} }), JSON.stringify({ wersja: WERSJA, profile: {} })]) {
+    assert.equal(czyCzytelny(zly), false, zly);
+  }
+});

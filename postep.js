@@ -8,6 +8,7 @@ import { kluczDnia, zastosujOdpowiedz, zastosujUkonczenie, wagaPowtorki } from "
 
 let dokument = null;
 let trwalyZapis = false;
+let nowyDokument = false;
 let zegar = () => new Date();
 
 export function uruchomPostep(teraz = () => new Date()) {
@@ -15,6 +16,7 @@ export function uruchomPostep(teraz = () => new Date()) {
   const w = wczytajDokument(teraz().getTime());
   dokument = w.dokument;
   trwalyZapis = w.trwaly;
+  nowyDokument = w.nowy;
   if (trwalyZapis) {
     zapiszDokument(dokument);
     poprosOTrwalosc();
@@ -24,6 +26,8 @@ export function uruchomPostep(teraz = () => new Date()) {
 
 export const dzis = () => kluczDnia(zegar());
 export const trwaly = () => trwalyZapis;
+// Pierwsze uruchomienie na tym urządzeniu (nie było jeszcze zapisu).
+export const nowy = () => nowyDokument;
 export const profil = () => dokument.profile[dokument.aktywny];
 export const profile = () => Object.values(dokument.profile);
 

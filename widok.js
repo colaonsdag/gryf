@@ -14,10 +14,18 @@ export function ustawStartowy(id) {
   startowy = id;
 }
 
+function dekoduj(tekst) {
+  try {
+    return decodeURIComponent(tekst);
+  } catch {
+    return tekst;
+  }
+}
+
 export function idZAdresu(hash) {
   const [glowny, ...reszta] = hash.replace(/^#/, "").split("/").filter(Boolean);
   const id = ZASTEPSTWA[glowny] || glowny;
-  return { id, parametry: reszta.map(decodeURIComponent) };
+  return { id, parametry: reszta.map(dekoduj) };
 }
 
 export function idz(sciezka) {

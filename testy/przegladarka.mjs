@@ -121,7 +121,8 @@ test("pierwsze uruchomienie, runda na telefonie i punkty na Start oraz w Postęp
   assert.equal(toastyWRundzie, 0, "nagrody nie zasłaniają pytań w trakcie rundy");
   const p = aktywny(await dokument(strona));
   assert.equal(p.dni[Object.keys(p.dni)[0]].odpowiedzi, 10, "podwójne kliknięcie liczy się raz");
-  assert.ok(p.punkty >= 20, "jest premia za ukończenie rundy");
+  const dobre = p.dni[Object.keys(p.dni)[0]].dobre;
+  assert.ok(p.punkty >= dobre * 12, "punkty za dobre odpowiedzi i premia rosnąca z wynikiem");
   assert.ok(p.rekordy["nazwa.latwy"], "rekord zapisany pod poziomem łatwym");
 
   await strona.getByRole("button", { name: "Gotowe" }).click();
@@ -157,6 +158,30 @@ test("nagrody zdobyte w trakcie rundy pokazują się dopiero po niej", async () 
   await strona.locator(".toast", { hasText: "Seria: 3 dni z rzędu" }).waitFor({ timeout: 2000 });
   await strona.locator(".toast", { hasText: "Trzy dni z rzędu" }).waitFor({ timeout: 2000 });
   assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("powitanie tylko przy pierwszym uruchomieniu, także bez imienia", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await strona.goto(adres);
+  const okno = strona.locator("dialog[open]");
+  await okno.waitFor();
+  await okno.locator("button.glowny").click();
+  await strona.reload();
+  await strona.locator("#pasek-chipy .chip-punkty").waitFor();
+  await strona.waitForTimeout(300);
+  assert.equal(await strona.locator("dialog[open]").count(), 0);
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("Start działa, gdy nie udało się pobrać danych o dźwiękach", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await strona.route("**/dzwieki.json", (r) => r.fulfill({ status: 404, body: "" }));
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.locator("#ekran-start .cel-dnia").waitFor();
+  assert.deepEqual(bledy.filter((b) => !/404|Failed to load resource/.test(b)), []);
   await kontekst.close();
 });
 
@@ -254,6 +279,8 @@ test("bez zapisu w przeglądarce aplikacja działa i uprzedza ucznia", async () 
   await przywitaj(strona, "Iga");
   await strona.locator(".ostrzezenie").waitFor();
   assert.match(await strona.locator(".ostrzezenie").textContent(), /nie pozwala zapisać/);
+  await strona.goto(`${adres}#postepy`);
+  await strona.locator("#tresc .ostrzezenie:visible", { hasText: "Zapisz kopię do pliku" }).waitFor();
   await zagrajRunde(strona);
   await strona.goto(`${adres}#start`);
   assert.notEqual((await strona.locator("#pasek-chipy .chip-punkty").textContent()).trim(), "0");

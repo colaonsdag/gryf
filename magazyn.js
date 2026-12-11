@@ -1,10 +1,12 @@
 // Zapis dokumentu z profilami w przeglądarce. Gdy localStorage nie działa (np. tryb prywatny),
 // aplikacja działa dalej w pamięci, a trwaly === false mówi interfejsowi, żeby uprzedził ucznia.
 
-import { migruj } from "./magazyn-rdzen.js";
+import { migruj, czyCzytelny } from "./magazyn-rdzen.js";
 import { wczytaj } from "./pamiec.js";
 
 export const KLUCZ = "gryf.dane";
+// Tu trafia zapis, którego ta wersja nie umie odczytać, zanim zostanie zastąpiony czystym.
+export const KLUCZ_NIECZYTELNY = "gryf.dane.nieczytelne";
 
 function dostepny() {
   try {
@@ -25,8 +27,15 @@ export function wczytajDokument(teraz = Date.now()) {
   } catch {
     surowy = null;
   }
+  if (!czyCzytelny(surowy)) {
+    try {
+      localStorage.setItem(KLUCZ_NIECZYTELNY, surowy);
+    } catch {
+      // brak miejsca: trudno, startujemy czysto
+    }
+  }
   const stare = surowy === null ? { wyniki: wczytaj("gryf.wyniki", null) } : {};
-  return { dokument: migruj(surowy, stare, teraz), trwaly };
+  return { dokument: migruj(surowy, stare, teraz), trwaly, nowy: surowy === null };
 }
 
 export function zapiszDokument(dokument) {

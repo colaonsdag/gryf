@@ -33,12 +33,23 @@ test("powtórki: pudełka Leitnera i terminy", () => {
   assert.equal(punkty, 10);
   assert.equal(p.punkty, 10);
   assert.deepEqual(p.umiejetnosci["miejsce:1-0"], { pudelko: 1, termin: "2026-12-12", dobrze: 1, zle: 0, ostatnio: "2026-12-11" });
-  for (let i = 0; i < 6; i++) p = odp(p, {}).profil;
+  // Pudełko rośnie tylko w dniu terminu albo po nim.
+  let dzien = "2026-12-12";
+  for (let i = 0; i < 6; i++) {
+    p = odp(p, { dzis: dzien }).profil;
+    dzien = p.umiejetnosci["miejsce:1-0"].termin;
+  }
   assert.equal(p.umiejetnosci["miejsce:1-0"].pudelko, 5);
-  assert.equal(p.umiejetnosci["miejsce:1-0"].termin, "2026-12-27");
-  p = odp(p, { dobrze: false }).profil;
+  p = odp(p, { dobrze: false, dzis: dzien }).profil;
   assert.equal(p.umiejetnosci["miejsce:1-0"].pudelko, 1);
-  assert.equal(p.umiejetnosci["miejsce:1-0"].termin, "2026-12-11");
+  assert.equal(p.umiejetnosci["miejsce:1-0"].termin, dzien);
+});
+
+test("dobre odpowiedzi przed terminem nie przesuwają pudełka (bez wkuwania w jeden dzień)", () => {
+  let p = profil();
+  for (let i = 0; i < 5; i++) p = odp(p, {}).profil;
+  assert.deepEqual(p.umiejetnosci["miejsce:1-0"], { pudelko: 1, termin: "2026-12-12", dobrze: 5, zle: 0, ostatnio: "2026-12-11" });
+  assert.ok(opanowanie(p.umiejetnosci["miejsce:1-0"]) < 0.7);
 });
 
 test("odpowiedź nie zmienia profilu wejściowego", () => {
@@ -117,6 +128,14 @@ test("odznaka przyznana raz", () => {
   }
   assert.equal(zdobyte, 1);
   assert.equal(p.odznaki["pierwsze-kroki"], "2026-12-11");
+});
+
+test("premia za ukończenie rośnie z wynikiem; runda bez dobrej odpowiedzi nie daje premii", () => {
+  const u = { rodzaj: "quiz", id: "nazwa.trudny", trudnosc: "trudny", maks: 10, czas: 30, punkty: 0, dzis: "2026-12-11" };
+  assert.equal(zastosujUkonczenie(profil(), { ...u, wynik: 0 }).profil.punkty, 0);
+  assert.equal(zastosujUkonczenie(profil(), { ...u, wynik: 3 }).profil.punkty, 2 * 3 * 3);
+  assert.equal(zastosujUkonczenie(profil(), { ...u, wynik: 9 }).profil.punkty, 2 * 9 * 3);
+  assert.equal(zastosujUkonczenie(profil(), { ...u, wynik: 10 }).profil.punkty, (20 + 30) * 3);
 });
 
 test("ukończenie rundy: rekord, premia i odznaka bez pomyłki", () => {

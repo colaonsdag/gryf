@@ -208,10 +208,12 @@ export function zastosujOdpowiedz(profil, { umiejetnosc, dobrze, czasMs = 0, tru
   const punkty = punktyZaOdpowiedz({ dobrze, trudnosc, seria, czasMs });
   if (umiejetnosc) {
     const s = p.umiejetnosci[umiejetnosc] || { pudelko: 0, termin: null, dobrze: 0, zle: 0, ostatnio: null };
-    const pudelko = dobrze ? Math.min(5, s.pudelko + 1) : 1;
+    // Pudełko rośnie tylko, gdy przyszedł termin: wkuwanie w jeden dzień nie daje opanowania.
+    const wTerminie = !s.termin || s.termin <= dzis;
+    const pudelko = !dobrze ? 1 : wTerminie ? Math.min(5, s.pudelko + 1) : s.pudelko;
     p.umiejetnosci[umiejetnosc] = {
       pudelko,
-      termin: dobrze ? dodajDni(dzis, INTERWALY_DNI[pudelko]) : dzis,
+      termin: !dobrze ? dzis : wTerminie ? dodajDni(dzis, INTERWALY_DNI[pudelko]) : s.termin,
       dobrze: s.dobrze + (dobrze ? 1 : 0),
       zle: s.zle + (dobrze ? 0 : 1),
       ostatnio: dzis,
@@ -237,7 +239,8 @@ export function zastosujUkonczenie(profil, { rodzaj, id, trudnosc = "latwy", wyn
   const nagrody = [];
   let premia = 0;
   if (rodzaj === "quiz" || rodzaj === "gra") {
-    if (rodzaj === "quiz") premia = (20 + (maks > 0 && wynik === maks ? 30 : 0)) * mnoznik;
+    // Premia rośnie z wynikiem: 2 pkt za każdą dobrą odpowiedź, 50 za bezbłędną rundę (× poziom).
+    if (rodzaj === "quiz") premia = (maks > 0 && wynik === maks ? 50 : 2 * Math.max(0, wynik)) * mnoznik;
     const stary = p.rekordy[id];
     const lepszy = !stary || wynik > stary.wynik || (wynik === stary.wynik && (punkty > stary.punkty || (punkty === stary.punkty && czas < stary.czas)));
     if (lepszy) {
