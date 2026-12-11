@@ -1,6 +1,8 @@
 // Rachunki quizów bez przeglądarki: losowanie rundy, sprawdzanie, wynik, powtórki.
 // Losowość tylko przez parametr rng (funkcja zwracająca liczbę z przedziału [0, 1)).
 
+import { POZIOMY, miejscaPoziomu, klasySluchu, sprawdzTrudnosc } from "./trudnosc-rdzen.js";
+
 export const RODZAJE = ["dzwiek", "nutka", "nazwa", "progi"];
 export const DLUGOSC_RUNDY = 10;
 
@@ -12,54 +14,76 @@ function klasaZDanych(dane, klasa) {
   return dane.klasy.find((k) => k.klasa === klasa);
 }
 
-function pula(rodzaj, poziom, dane) {
+function pula(rodzaj, trudnosc, dane) {
   if (rodzaj === "dzwiek") {
-    const klasy = dane.dzwiek.poziomy.find((p) => p.poziom === poziom).klasy;
+    const klasy = klasySluchu(trudnosc);
     return dane.dzwiek.pytania
       .filter((q) => klasy.includes(q.klasa))
-      .map((q) => ({ id: `${q.klasa}:${q.midi}`, struna: q.struna, prog: q.prog, midi: q.midi, klasa: q.klasa }));
+      .map((q) => ({ struna: q.struna, prog: q.prog, midi: q.midi, klasa: q.klasa }));
   }
-  const miejsca = dane.poziomy.find((p) => p.poziom === poziom).miejsca;
-  return miejsca.map(([struna, prog]) => {
-    const m = miejsceZDanych(dane, struna, prog);
-    return { id: `${struna}-${prog}`, struna, prog, midi: m.midi, klasa: m.klasa };
+  return miejscaPoziomu(trudnosc, dane).map((m) => ({ struna: m.struna, prog: m.prog, midi: m.midi, klasa: m.klasa }));
+}
+
+// Losuje indeks proporcjonalnie do wag (wagi > 0).
+function wybierzWazony(wagi, rng) {
+  const suma = wagi.reduce((a, b) => a + b, 0);
+  let r = rng() * suma;
+  for (let i = 0; i < wagi.length; i++) {
+    r -= wagi[i];
+    if (r < 0) return i;
+  }
+  return wagi.length - 1;
+}
+
+function bezpiecznaWaga(waga, klucz) {
+  const w = Number(waga(klucz));
+  return Number.isFinite(w) && w > 0 ? w : 0.001;
+}
+
+// waga(kluczUmiejetnosci) -> liczba > 0; słabsze i zaległe umiejętności dostają większą wagę.
+export function losujRunde(rodzaj, trudnosc, dane, rng, waga = () => 1) {
+  const t = sprawdzTrudnosc(trudnosc);
+  const zZapisem = pula(rodzaj, t, dane).flatMap((q) => {
+    const k = klasaZDanych(dane, q.klasa);
+    const oba = (rodzaj === "nutka" || rodzaj === "progi") && k.nazwa_b !== null;
+    const baza = { rodzaj, trudnosc: t, ...q };
+    return oba ? [{ ...baza, zapis: "krzyzyk" }, { ...baza, zapis: "bemol" }] : [{ ...baza, zapis: "krzyzyk" }];
   });
-}
-
-function indeks(rng, ile) {
-  return Math.min(ile - 1, Math.floor(rng() * ile));
-}
-
-function potasuj(tablica, rng) {
-  const t = tablica.slice();
-  for (let i = t.length - 1; i > 0; i--) {
-    const j = indeks(rng, i + 1);
-    [t[i], t[j]] = [t[j], t[i]];
+  // Tożsamość pytania: to, co uczeń widzi lub słyszy. Ta sama nuta z dwóch strun to jedno pytanie w quizie „nutka”.
+  const kandydaci = [];
+  const znane = new Set();
+  for (const p of zZapisem) {
+    const klucz = kluczUmiejetnosci(p, dane);
+    const id = `${klucz}|${p.midi}`;
+    if (znane.has(id)) continue;
+    znane.add(id);
+    // Dźwięk z dwoma zapisami (fis/ges) dzieli wagę na pół, żeby znaki nie wypierały dźwięków bez znaków.
+    const zapisy = zZapisem.filter((x) => x.struna === p.struna && x.prog === p.prog).length;
+    kandydaci.push({ p, id, waga: bezpiecznaWaga(waga, klucz) / zapisy });
   }
-  return t;
+  const wybrane = [];
+  const uzyte = new Set();
+  let poprzedni = null;
+  for (let n = 0; n < DLUGOSC_RUNDY; n++) {
+    let mozliwi = kandydaci.filter((k) => k.id !== poprzedni);
+    const nowe = mozliwi.filter((k) => !uzyte.has(k.id));
+    if (nowe.length > 0) mozliwi = nowe;
+    const k = mozliwi[wybierzWazony(mozliwi.map((m) => m.waga), rng)];
+    uzyte.add(k.id);
+    poprzedni = k.id;
+    wybrane.push(k.p);
+  }
+  return wybrane.map((p) => ({ ...p }));
 }
 
-export function losujRunde(rodzaj, poziom, dane, rng) {
-  const wszystkie = pula(rodzaj, poziom, dane);
-  let wybrane;
-  if (wszystkie.length >= DLUGOSC_RUNDY) {
-    wybrane = potasuj(wszystkie, rng).slice(0, DLUGOSC_RUNDY);
-  } else {
-    wybrane = [];
-    let poprzednie = null;
-    for (let k = 0; k < DLUGOSC_RUNDY; k++) {
-      const kandydaci = wszystkie.filter((q) => q.id !== poprzednie);
-      const q = kandydaci[indeks(rng, kandydaci.length)];
-      wybrane.push(q);
-      poprzednie = q.id;
-    }
+// Klucz umiejętności w silniku postępu: co uczeń właśnie ćwiczył.
+export function kluczUmiejetnosci(pytanie, dane) {
+  if (pytanie.rodzaj === "dzwiek") return `sluch:${pytanie.klasa}`;
+  if (pytanie.rodzaj === "nutka") {
+    const n = nutaPytania(pytanie, dane);
+    return `nuta:${n.pozycja}:${n.znak || "-"}`;
   }
-  return wybrane.map((q) => {
-    const maBemol = klasaZDanych(dane, q.klasa).nazwa_b !== null;
-    const losowyZapis = rodzaj === "nutka" || rodzaj === "progi";
-    const zapis = losowyZapis && maBemol && rng() < 0.5 ? "bemol" : "krzyzyk";
-    return { rodzaj, poziom, struna: q.struna, prog: q.prog, midi: q.midi, klasa: q.klasa, zapis };
-  });
+  return `miejsce:${pytanie.struna}-${pytanie.prog}`;
 }
 
 // Dla quizów z nazwami odpowiedź to numer klasy dźwięku. Dla „progi” to {struna, prog}.
@@ -68,10 +92,6 @@ export function sprawdz(pytanie, odpowiedz) {
     return Boolean(odpowiedz) && odpowiedz.struna === pytanie.struna && odpowiedz.prog === pytanie.prog;
   }
   return odpowiedz === pytanie.klasa;
-}
-
-export function czyWyzej(wynik, poziom) {
-  return wynik >= 9 && poziom < 4;
 }
 
 // Nazwa dźwięku w zapisie z pytania (np. „fis” albo „ges”).
@@ -88,11 +108,8 @@ export function nutaPytania(pytanie, dane) {
 }
 
 // Przyciski odpowiedzi: nazwy możliwe na poziomie, w kolejności gamy.
-export function przyciskiKlas(rodzaj, poziom, dane) {
-  const klasy =
-    rodzaj === "dzwiek"
-      ? dane.dzwiek.poziomy.find((p) => p.poziom === poziom).klasy
-      : dane.poziomy.find((p) => p.poziom === poziom).klasy;
+export function przyciskiKlas(rodzaj, trudnosc, dane) {
+  const klasy = rodzaj === "dzwiek" ? klasySluchu(trudnosc) : [...new Set(miejscaPoziomu(trudnosc, dane).map((m) => m.klasa))];
   return klasy
     .slice()
     .sort((a, b) => a - b)
@@ -111,10 +128,8 @@ export function listaDoPowtorki(odpowiedzi, dane) {
 }
 
 // Czas na jedną odpowiedź, w sekundach.
-export const LIMITY_CZASU = [20, 10, 5];
-
-export function sprawdzLimit(x) {
-  return LIMITY_CZASU.includes(x) ? x : 10;
+export function limitCzasu(trudnosc) {
+  return POZIOMY[sprawdzTrudnosc(trudnosc)].czasS;
 }
 
 // Ile milisekund zostało. Czas płynie tylko wtedy, gdy widać pytanie.
@@ -126,19 +141,10 @@ function poprawnyWynik(w) {
   return Boolean(w) && Number.isFinite(w.wynik) && Number.isFinite(w.czas);
 }
 
-export function kluczWyniku(rodzaj, poziom, limit) {
-  return `${rodzaj}.${poziom}.${limit}`;
+export function kluczWyniku(rodzaj, trudnosc) {
+  return `${rodzaj}.${sprawdzTrudnosc(trudnosc)}`;
 }
 
 export function opisWyniku(w) {
   return poprawnyWynik(w) ? `${w.wynik} z ${DLUGOSC_RUNDY}, ${Math.round(w.czas)} s` : "";
-}
-
-// nowy = {wynik, czas}: punkty i łączny czas odpowiedzi w sekundach. Zwraca nowy obiekt z lepszym z dwóch wyników.
-export function zaktualizujNajlepszy(wyniki, rodzaj, poziom, limit, nowy) {
-  const klucz = kluczWyniku(rodzaj, poziom, limit);
-  const kopia = { ...(wyniki || {}) };
-  const stary = kopia[klucz];
-  if (!poprawnyWynik(stary) || nowy.wynik > stary.wynik || (nowy.wynik === stary.wynik && nowy.czas < stary.czas)) kopia[klucz] = nowy;
-  return kopia;
 }
