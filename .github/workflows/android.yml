@@ -20,14 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -47,27 +47,32 @@ jobs:
         run: |
           if [ -n "$GRYF_PODPIS_HASLO" ]; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/podpis/gryf.jks.enc -out "$RUNNER_TEMP/gryf.jks" -pass env:GRYF_PODPIS_HASLO
-            echo "GRYF_KLUCZ_PLIK=$RUNNER_TEMP/gryf.jks" >> "$GITHUB_ENV"
+            echo "GRYF_WYDANIE=tak" >> "$GITHUB_ENV"
           else
-            echo "::warning::Brak sekretu GRYF_PODPIS_HASLO. Plik powstanie tylko do sprawdzenia, bez wydania."
+            # Bez sekretu: klucz jednorazowy, żeby sprawdzić całą budowę wydania. Taki plik nie trafia do uczniów.
+            echo "::warning::Brak sekretu GRYF_PODPIS_HASLO. Plik podpisany kluczem jednorazowym, tylko do sprawdzenia, bez wydania."
+            GRYF_PODPIS_HASLO=$(openssl rand -hex 24)
+            echo "::add-mask::$GRYF_PODPIS_HASLO"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/gryf.jks" -storetype PKCS12 -alias gryf -keyalg RSA -keysize 2048 -validity 30 \
+              -storepass "$GRYF_PODPIS_HASLO" -keypass "$GRYF_PODPIS_HASLO" -dname "CN=Gryf test" >/dev/null 2>&1
           fi
+          echo "GRYF_KLUCZ_PLIK=$RUNNER_TEMP/gryf.jks" >> "$GITHUB_ENV"
+          echo "GRYF_PODPIS_HASLO=$GRYF_PODPIS_HASLO" >> "$GITHUB_ENV"
 
       - name: Zbuduj plik gryf.apk
         working-directory: android
-        env:
-          GRYF_PODPIS_HASLO: ${{ secrets.GRYF_PODPIS_HASLO }}
         run: |
           WERSJA="1.${GITHUB_RUN_NUMBER}"
+          [ "$GRYF_WYDANIE" = "tak" ] || WERSJA="$WERSJA-test"
           echo "WERSJA=$WERSJA" >> "$GITHUB_ENV"
-          if [ -n "$GRYF_KLUCZ_PLIK" ]; then
-            ./gradlew --no-daemon assembleRelease -PwersjaKod=$((100 + GITHUB_RUN_NUMBER)) -PwersjaNazwa="$WERSJA"
-            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/gryf.apk"
-          else
-            ./gradlew --no-daemon assembleDebug -PwersjaKod=$((100 + GITHUB_RUN_NUMBER)) -PwersjaNazwa="$WERSJA-test"
-            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/gryf.apk"
-          fi
+          ./gradlew --no-daemon assembleRelease -PwersjaKod=$((100 + GITHUB_RUN_NUMBER)) -PwersjaNazwa="$WERSJA"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/gryf.apk"
           NARZEDZIA=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$NARZEDZIA/apksigner" verify --print-certs "$RUNNER_TEMP/gryf.apk" | grep -i "SHA-256"
+          "$NARZEDZIA/apksigner" verify --print-certs "$RUNNER_TEMP/gryf.apk" | tee "$RUNNER_TEMP/podpis.txt" | grep -i "SHA-256"
+          # Wydanie musi mieć zawsze ten sam podpis, inaczej nowa wersja nie zainstaluje się na starej.
+          if [ "$GRYF_WYDANIE" = "tak" ]; then
+            grep -q "e59f2071786bb1625f783db5f2e923e1e4619110f2a3dcab8a6287bed7fb823e" "$RUNNER_TEMP/podpis.txt" || { echo "::error::Plik podpisany innym kluczem niż Gryf."; exit 1; }
+          fi
           "$NARZEDZIA/aapt2" dump badging "$RUNNER_TEMP/gryf.apk" | grep -E "^package:|uses-permission"
           ls -l "$RUNNER_TEMP/gryf.apk"
 
@@ -78,7 +83,7 @@ jobs:
           retention-days: 14
 
       - name: Wydanie dla uczniów
-        if: github.ref == 'refs/heads/main' && env.GRYF_KLUCZ_PLIK != ''
+        if: github.ref == 'refs/heads/main' && env.GRYF_WYDANIE == 'tak'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
