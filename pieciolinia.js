@@ -7,14 +7,15 @@ import { liniePomocnicze, ySrodka } from "./pieciolinia-rdzen.js";
 const SZEROKOSC_MIEJSCA = 55;
 const POCZATEK_NUT = 50;
 
-// opcje: {nuty: [{pozycja, znak: null|"krzyzyk"|"bemol", klasa?}], nazwa, bezNazwy, kolory: "pelne"|"blade"|"brak"}
+// opcje: {nuty: [{pozycja, znak: null|"krzyzyk"|"bemol", klasa?, kolor?}], nazwa, bezNazwy, kolory: "pelne"|"blade"|"brak", podpisy?: string[]}
 export function rysujPieciolinie(opcje = {}) {
   const nuty = opcje.nuty || [];
   const szerokosc = POCZATEK_NUT + Math.max(1, nuty.length) * SZEROKOSC_MIEJSCA + 5;
-  const etykieta =
-    !opcje.bezNazwy && opcje.nazwa ? `Nuta ${opcje.nazwa} na pięciolinii` : "Nuta na pięciolinii";
+  const podpisy = Array.isArray(opcje.podpisy) ? opcje.podpisy : null;
+  const etykieta = opcje.etykieta ||
+    (!opcje.bezNazwy && opcje.nazwa ? `Nuta ${opcje.nazwa} na pięciolinii` : "Nuta na pięciolinii");
   const korzen = svg("svg", {
-    viewBox: `0 -82 ${szerokosc} 137`,
+    viewBox: `0 -82 ${szerokosc} ${podpisy ? 162 : 137}`,
     class: "pieciolinia",
     role: "img",
     "aria-label": etykieta,
@@ -61,6 +62,7 @@ export function rysujPieciolinie(opcje = {}) {
     const wDol = nuta.pozycja >= 4;
     const xl = wDol ? x + 0.6 : x + GLOWKA.szerokosc - 0.6;
     korzen.append(svg("line", { class: "laska", x1: xl, x2: xl, y1: y, y2: wDol ? y + 35 : y - 35 }));
+    if (podpisy && podpisy[i]) korzen.append(svg("text", { class: "podpis-nuty", x: x + GLOWKA.szerokosc / 2, y: 74, "text-anchor": "middle" }, podpisy[i]));
   });
   return korzen;
 }

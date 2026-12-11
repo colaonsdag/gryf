@@ -14,6 +14,7 @@ import * as mikrofon from "./mikrofon.js";
 import { ekranStart } from "./ekrany/start.js";
 import { ekranCwicz, ekranPoznaj } from "./ekrany/cwicz.js";
 import { ekranPostepy } from "./ekrany/postepy.js";
+import { ekranAkademia } from "./ekrany/akademia.js";
 import { ekranyNarzedzi } from "./ekrany/narzedzia.js";
 import { ranga, seriaAktualna } from "./postep-rdzen.js";
 import { slowoDni } from "./ekrany/start.js";
@@ -90,11 +91,12 @@ async function start() {
   zarejestruj(ekranStart(dane));
   zarejestruj(ekranCwicz(dane));
   zarejestruj(ekranPoznaj(dane));
+  zarejestruj(ekranAkademia(dane));
   // Zmiana profilu lub ustawień: odśwież wygląd i bieżący ekran.
   const odswiezWszystko = () => {
     zastosujWyglad();
     odswiezPasek();
-    if (aktualnyEkran() !== "cwicz") pokaz();
+    if (aktualnyEkran() !== "cwicz" && aktualnyEkran() !== "akademia") pokaz();
   };
   zarejestruj(ekranPostepy(dane, odswiezWszystko));
 

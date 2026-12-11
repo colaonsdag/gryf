@@ -12,6 +12,9 @@ import {
   stanRozdzialow,
   nastepnaLekcja,
   losujBossa,
+  przyciskiNazw,
+  poprawnaOdpowiedz,
+  coDalej,
 } from "../akademia-rdzen.js";
 
 const rozdzialy = [
@@ -142,4 +145,35 @@ test("Boss: 10 różnych pytań z puli, deterministycznie dla ziarna", () => {
   assert.equal(new Set(a.map((p) => p.id)).size, 10);
   assert.deepEqual(losujBossa(pula, rng(1)), a);
   assert.equal(losujBossa(pula.slice(0, 4), rng(1)).length, 4);
+});
+
+test("przyciski nazw: 7 naturalnych, 12 w rozdziale ze znakami albo gdy odpowiedź ma znak", () => {
+  const klasy = (p, znaki) => przyciskiNazw(p, znaki, dane).map((x) => x.klasa);
+  assert.deepEqual(klasy({ typ: "nazwa", struna: 1, prog: 0 }, false), [0, 2, 4, 5, 7, 9, 11]);
+  assert.equal(klasy({ typ: "nazwa", struna: 1, prog: 0 }, true).length, 12);
+  assert.equal(klasy({ typ: "nazwa", struna: 1, prog: 2 }, false).length, 12);
+  assert.equal(przyciskiNazw({ typ: "nuta", midi: 61 }, true, dane)[1].przycisk, "cis / des");
+});
+
+test("poprawna odpowiedź opisana słowami dla każdego typu pytania", () => {
+  assert.equal(poprawnaOdpowiedz({ typ: "wybor", tekst: "?", opcje: ["x", "y"], dobra: 1 }, dane), "y");
+  assert.equal(poprawnaOdpowiedz({ typ: "nazwa", struna: 1, prog: 2 }, dane), "fis");
+  assert.equal(poprawnaOdpowiedz({ typ: "nuta", midi: 63, zapis: "bemol" }, dane), "es");
+  assert.equal(poprawnaOdpowiedz({ typ: "nuta", midi: 63 }, dane), "dis");
+  assert.equal(poprawnaOdpowiedz({ typ: "dzwiek", midi: 64 }, dane), "e");
+  assert.equal(poprawnaOdpowiedz({ typ: "znajdz", klasa: 9, struna: 6, maxProg: 12 }, dane), "a: struna 6, próg 5");
+  assert.equal(poprawnaOdpowiedz({ typ: "struna", numer: 3 }, dane), "struna 3");
+  assert.equal(poprawnaOdpowiedz({ typ: "prog", prog: 5 }, dane), "próg 5");
+  assert.equal(poprawnaOdpowiedz({ typ: "prog", prog: 0, struna: 4 }, dane), "struna 4, próg 0");
+});
+
+test("co dalej: adres i nazwa następnego kroku w Akademii", () => {
+  const rr = [
+    { id: "r1", numer: 1, tytul: "A", lekcje: [{ id: "r1-l1", tytul: "Pierwsza" }], boss: { pula: [] } },
+    { id: "r2", numer: 2, tytul: "B", lekcje: [{ id: "r2-l1", tytul: "Druga" }], boss: { pula: [] } },
+  ];
+  assert.deepEqual(coDalej(rr, {}), { adres: "#akademia/r1/r1-l1", tytul: "Pierwsza", rozdzial: rr[0], boss: false });
+  assert.deepEqual(coDalej(rr, { lekcje: { "r1-l1": "2026-12-11" } }), { adres: "#akademia/r1/boss", tytul: "Boss rozdziału 1", rozdzial: rr[0], boss: true });
+  assert.equal(coDalej(rr, { lekcje: { "r1-l1": "2026-12-11" }, bossy: { r1: { procent: 80, gwiazdki: 1 } } }).adres, "#akademia/r2/r2-l1");
+  assert.equal(coDalej(rr, { lekcje: { "r1-l1": 1, "r2-l1": 1 }, bossy: { r1: { procent: 80 }, r2: { procent: 90 } } }), null);
 });

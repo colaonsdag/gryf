@@ -299,7 +299,7 @@ a {
   inset: auto 0 0 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(var(--zakladek, 4), 1fr);
+  grid-template-columns: repeat(var(--zakladek, 5), 1fr);
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   background: var(--powierzchnia);
   box-shadow: 0 -1px 0 var(--linia), 0 -8px 24px rgb(23 33 58 / 6%);
@@ -2473,4 +2473,460 @@ dialog.okno .gryfek {
 .wstep-cwiczenia .pieciolinia {
   max-width: 340px;
   margin-inline: auto;
+}
+
+/* ——— Akademia ——— */
+
+.przycisk-a.duzy {
+  min-height: 58px;
+  padding: 0 26px;
+  border-radius: 16px;
+  font-size: 1.12rem;
+  color: var(--tekst);
+  box-shadow: inset 0 0 0 2px var(--linia);
+}
+
+.przycisk-a.przycisk-glowny.duzy {
+  box-shadow: 0 3px 0 #c98f0f, 0 6px 16px rgb(245 184 46 / 30%);
+  color: #17213a;
+}
+
+.panel-dalej {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 18px;
+  background: linear-gradient(120deg, var(--palisander) 0%, var(--palisander-2) 100%);
+  color: var(--kosc);
+}
+
+.panel-dalej .gryfek {
+  grid-row: span 2;
+  width: 72px;
+  height: 72px;
+}
+
+.panel-dalej .cichy-tekst {
+  color: color-mix(in srgb, var(--kosc) 72%, transparent);
+  font-weight: 700;
+}
+
+.panel-dalej h2 {
+  font-size: clamp(1.2rem, 1rem + 1vw, 1.5rem);
+}
+
+.panel-dalej .przycisk-a {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.panel-dalej.ukonczona {
+  grid-template-columns: auto 1fr;
+}
+
+@media (min-width: 700px) {
+  .panel-dalej {
+    grid-template-columns: auto 1fr auto;
+  }
+  .panel-dalej .przycisk-a {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+
+.rozdzialy {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rozdzial {
+  padding: 18px 18px 14px;
+  border-radius: var(--r-duzy);
+  background: var(--powierzchnia);
+  box-shadow: var(--cien-1);
+}
+
+.rozdzial-naglowek {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.rozdzial-naglowek h2 {
+  font-size: 1.25rem;
+}
+
+.rozdzial-naglowek p {
+  color: var(--cichy);
+  font-weight: 600;
+}
+
+.rozdzial-numer {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--palisander);
+  color: var(--zloto);
+  font-family: var(--czcionka-tytul);
+  font-size: 1.6rem;
+  font-weight: 800;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 25%);
+}
+
+.rozdzial.zaliczony .rozdzial-numer {
+  background: var(--zloto);
+  color: var(--palisander);
+}
+
+.rozdzial.zamkniety {
+  background: var(--powierzchnia-2);
+  box-shadow: none;
+}
+
+.rozdzial.zamkniety .rozdzial-numer {
+  background: var(--tlo-2);
+  color: var(--cichy);
+  box-shadow: none;
+}
+
+.rozdzial.zamkniety h2 {
+  color: var(--cichy);
+}
+
+.rozdzial-klodka {
+  margin-top: 10px;
+  color: var(--cichy);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.rozdzial-postep {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 6px;
+  color: var(--cichy);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+/* Lekcje jak perłowe znaczniki na strunie: pionowa struna łączy kolejne kroki rozdziału. */
+.lekcje-rozdzialu {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lekcje-rozdzialu::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 26px;
+  left: 21px;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #b9bec7, #eef0f3 50%, #9aa0ab);
+}
+
+.lekcja-pozycja {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 8px 6px 0;
+  border-radius: var(--r-maly);
+  color: var(--tekst);
+  text-decoration: none;
+}
+
+.lekcja-pozycja:hover {
+  background: var(--powierzchnia-2);
+}
+
+.lekcja-pozycja .znacznik {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--kosc);
+  box-shadow: inset 0 0 0 2px #d9cfb6, 0 0 0 4px var(--powierzchnia);
+  color: var(--palisander);
+}
+
+.lekcja-pozycja.zrobiona .znacznik {
+  background: var(--zloto);
+  box-shadow: 0 0 0 4px var(--powierzchnia);
+}
+
+.lekcja-pozycja .znacznik .ikona-ui {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+
+.boss-pozycja .znacznik {
+  width: 38px;
+  height: 38px;
+  background: var(--palisander);
+  box-shadow: 0 0 0 4px var(--powierzchnia);
+  color: var(--zloto);
+}
+
+.boss-pozycja.zrobiona .znacznik {
+  background: var(--zloto);
+  color: var(--palisander);
+}
+
+.lekcja-pozycja .teksty {
+  display: grid;
+}
+
+.lekcja-pozycja strong {
+  font-family: var(--czcionka-tytul);
+  font-size: 1.05rem;
+}
+
+.lekcja-pozycja .teksty span {
+  color: var(--cichy);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.gwiazdki {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.gwiazdki .ikona-ui {
+  width: 22px;
+  height: 22px;
+}
+
+.gwiazdki .pelna {
+  color: var(--zloto);
+}
+
+.gwiazdki .pelna .ikona-ui {
+  fill: currentColor;
+}
+
+.gwiazdki .pusta {
+  color: var(--linia);
+}
+
+.podsumowanie .gwiazdki .ikona-ui {
+  width: 40px;
+  height: 40px;
+}
+
+/* ——— Lekcja ——— */
+
+.lekcja {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.lekcja-gora {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.lekcja-licznik {
+  color: var(--cichy);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.lekcja-tresc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.karta-kroku {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+  border-radius: var(--r-duzy);
+  background: var(--powierzchnia);
+  box-shadow: var(--cien-1);
+  animation: krok-wejscie 260ms ease-out;
+}
+
+.karta-kroku h2 {
+  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.9rem);
+}
+
+.karta-kroku p {
+  max-width: 62ch;
+  font-size: 1.08rem;
+  line-height: 1.55;
+}
+
+@keyframes krok-wejscie {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.ilustracja-kroku {
+  display: grid;
+  gap: 10px;
+}
+
+.ilustracja-maskotka {
+  display: grid;
+  place-items: center;
+}
+
+.ilustracja-maskotka .gryfek {
+  width: 120px;
+  height: 120px;
+}
+
+.pokaz-scena {
+  display: grid;
+}
+
+.pieciolinia .podpis-nuty {
+  fill: var(--atrament);
+  font-family: var(--czcionka-tytul);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.gryf .kropka-slad {
+  fill: var(--zloto-jasne);
+}
+
+.przycisk-cichy {
+  align-self: flex-start;
+  min-height: 44px;
+  background: transparent;
+  color: var(--cichy);
+}
+
+.przycisk-odnosnik {
+  align-self: flex-start;
+}
+
+.znaczek-kroku {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--zloto-jasne);
+  color: var(--zloto-tekst);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.znaczek-kroku.sprawdzian {
+  background: var(--palisander);
+  color: var(--kosc);
+}
+
+.pytanie-akademii {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.scena-pytania {
+  display: grid;
+  gap: 12px;
+}
+
+.przycisk-sluchaj {
+  justify-self: center;
+  min-width: 200px;
+}
+
+.odpowiedzi.odpowiedzi-tekst {
+  grid-template-columns: 1fr;
+}
+
+.odpowiedz.odpowiedz-wybor {
+  justify-content: flex-start;
+  min-height: 56px;
+  padding: 10px 18px;
+  font-family: var(--czcionka);
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: left;
+}
+
+@media (min-width: 700px) {
+  .odpowiedzi.odpowiedzi-tekst {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
+.lekcja-dol {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 0 calc(6px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--tlo) 30%);
+}
+
+.lekcja-dol .przycisk-dalej {
+  min-width: 180px;
+}
+
+@media (max-width: 600px) {
+  .lekcja-dol .przycisk-dalej {
+    width: 100%;
+  }
+}
+
+.wstep-bossa p {
+  max-width: 52ch;
+}
+
+.korona-bossa {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 26px;
+  background: var(--palisander);
+  color: var(--zloto);
+}
+
+.korona-bossa .ikona-ui {
+  width: 46px;
+  height: 46px;
+}
+
+.rekord-bossa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  color: var(--cichy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .karta-kroku {
+    animation: none;
+  }
 }

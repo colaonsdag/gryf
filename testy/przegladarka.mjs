@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 
 import { zapiszWav } from "../narzedzia/wav.mjs";
+import { ROZDZIALY } from "../akademia/index.js";
 import { szarpniecie, cisza, sklej } from "./sygnaly.js";
 
 const require = createRequire(import.meta.url);
@@ -413,4 +414,82 @@ test("Echo: aplikacja gra, mikrofon słucha, zadanie się kończy; zamknięcie w
   assert.ok(aktywny(await dokument(strona)).dni[Object.keys(aktywny(await dokument(strona)).dni)[0]].odpowiedzi >= 1);
   assert.deepEqual(bledy, []);
   await b.close();
+});
+
+// ——— Akademia ———
+
+const pytaniaRozdzialu = (r) => [...r.boss.pula, ...r.lekcje.flatMap((l) => l.kroki.flatMap((k) => (k.typ === "sprobuj" ? [k.pytanie] : k.typ === "test" ? k.pytania : [])))];
+
+// Odpowiada dobrze na pytanie Akademii rozpoznane po treści (rozdział 1: struny, progi i pytania z wyborem).
+async function odpowiedzDobrze(strona, kontener, pytania) {
+  const tekst = (await strona.locator(`${kontener} .quiz-pytanie h2`).innerText()).trim();
+  const p = pytania.find((x) => x.tekst === tekst);
+  assert.ok(p, `nieznane pytanie: ${tekst}`);
+  if (p.typ === "wybor") return strona.locator(`${kontener} .odpowiedz-wybor`).getByText(p.opcje[p.dobra], { exact: true }).click();
+  const [struna, prog] = p.typ === "struna" ? [p.numer, 1] : [p.struna ?? 1, p.prog];
+  await strona.locator(`${kontener} .gryf rect.pole[data-struna="${struna}"][data-prog="${prog}"]`).click();
+}
+
+test("Akademia: pierwsza lekcja od początku do końca, punkty, odznaczenie i następna lekcja na Start", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await strona.goto(`${adres}#akademia`);
+  await przywitaj(strona, "Ola");
+  // Rozdział 2 jest zamknięty: adres lekcji prowadzi z powrotem do spisu.
+  assert.equal(await strona.locator('.rozdzial[data-rozdzial="r2"].zamkniety').count(), 1);
+  await strona.goto(`${adres}#akademia/r2/r2-l1`);
+  await strona.waitForFunction(() => location.hash === "#akademia");
+
+  await strona.locator(".panel-dalej").getByRole("link", { name: "Zacznij" }).click();
+  await strona.locator(".lekcja-gora").waitFor();
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), true, "lekcja zajmuje cały ekran");
+  const pytania = pytaniaRozdzialu(ROZDZIALY[0]);
+  for (let i = 0; i < 30 && !(await strona.locator("#lekcja-koniec").count()); i++) {
+    const dalej = strona.locator(".przycisk-dalej");
+    if (await dalej.isDisabled()) {
+      await odpowiedzDobrze(strona, ".lekcja-tresc", pytania);
+      await strona.locator(".lekcja-tresc .informacja.dobrze").waitFor();
+    }
+    await dalej.click();
+  }
+  await strona.locator("#lekcja-koniec").waitFor();
+  assert.match(await strona.locator(".podsumowanie").innerText(), /5\/5/);
+  const p = aktywny(await dokument(strona));
+  assert.ok(p.akademia.lekcje["r1-l1"], "lekcja zapisana jako zrobiona");
+  assert.ok(p.punkty >= 50, `premia za lekcję i punkty za odpowiedzi: ${p.punkty}`);
+  await strona.getByRole("link", { name: "Dalej: Siodełko i progi" }).waitFor();
+
+  await strona.locator(".podsumowanie").getByRole("link", { name: "Akademia", exact: true }).click();
+  await strona.locator('.lekcja-pozycja.zrobiona[href="#akademia/r1/r1-l1"]').waitFor();
+  await strona.goto(`${adres}#start`);
+  assert.match(await strona.locator("#ekran-start .panel-dalej").innerText(), /Siodełko i progi/);
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("Akademia: Boss rozdziału 1 pokonany bez błędu daje 3 gwiazdki i otwiera rozdział 2", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(KOMPUTER);
+  await strona.goto(`${adres}#akademia/r1/boss`);
+  await przywitaj(strona, "Ola");
+  await strona.getByRole("button", { name: "Zaczynamy" }).click();
+  const pytania = ROZDZIALY[0].boss.pula;
+  for (let i = 0; i < 10; i++) {
+    await strona.locator(".boss .quiz-pytanie h2").waitFor();
+    await odpowiedzDobrze(strona, ".boss", pytania);
+    await strona.locator(".boss .informacja.dobrze").waitFor();
+    await strona.locator(".boss .informacja button.glowny").click();
+  }
+  await strona.locator("#boss-koniec").waitFor();
+  assert.equal(await strona.locator(".podsumowanie .wynik-duzy").innerText(), "100%");
+  assert.equal(await strona.locator(".podsumowanie .gwiazdki .pelna").count(), 3);
+  assert.deepEqual(aktywny(await dokument(strona)).akademia.bossy.r1, { procent: 100, gwiazdki: 3 });
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), false);
+
+  await strona.getByRole("link", { name: "Rozdział 2" }).click();
+  await strona.locator(".lekcja-gora").waitFor();
+  assert.match(await strona.locator(".karta-kroku h2").innerText(), /\S/);
+  await strona.getByRole("button", { name: "Zakończ lekcję" }).click();
+  await strona.locator('.rozdzial[data-rozdzial="r2"]:not(.zamkniety)').waitFor();
+  assert.equal(await strona.locator('.rozdzial[data-rozdzial="r3"].zamkniety').count(), 1);
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
 });

@@ -309,7 +309,7 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
   rysujNazwy();
 
   const kropki = new Map();
-  function kropka(klucz, m, rodzaj, promien, litera = null) {
+  function kropka(klucz, m, rodzaj, promien, litera = null, przewin = true) {
     const stara = kropki.get(klucz);
     if (stara) stara.remove();
     kropki.delete(klucz);
@@ -326,7 +326,7 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
     if (litera) nowa.append(svg("text", { class: "kropka-litera", x, y: y + 4.5, "text-anchor": "middle" }, litera));
     warstwaKropek.append(nowa);
     kropki.set(klucz, nowa);
-    przewinDoKropki(nowa);
+    if (przewin) przewinDoKropki(nowa);
   }
 
   // Gdy ramka się przewija, ustaw ją tak, żeby środek kropki był w środku ramki.
@@ -356,6 +356,11 @@ export function zbudujGryf(kontener, dane, opcje = {}) {
     },
     zaznacz(m, rodzaj, litera = null) {
       kropka("druga", m, rodzaj, 11, litera);
+    },
+    // Wiele kropek naraz (rysunki w lekcjach): [{miejsce, rodzaj?, litera?, przewin?}]. Zastępuje poprzednie z tej listy.
+    pokazKropki(lista) {
+      for (const k of [...kropki.keys()]) if (k.startsWith("lista-")) kropka(k, null);
+      lista.forEach((x, i) => kropka(`lista-${i}`, x.miejsce, x.rodzaj || "neutralna", 13, x.litera || null, Boolean(x.przewin)));
     },
     wyczysc() {
       for (const k of kropki.values()) k.remove();

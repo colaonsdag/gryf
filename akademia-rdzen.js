@@ -82,6 +82,41 @@ export function ocenOdpowiedz(p, odpowiedz, dane) {
   }
 }
 
+const NATURALNE = [0, 2, 4, 5, 7, 9, 11];
+
+// Przyciski z nazwami dźwięków: 7 naturalnych, a 12, gdy rozdział uczy znaków albo odpowiedź ma znak.
+export function przyciskiNazw(p, znaki, dane) {
+  const k = klasaPytania(p, dane);
+  const klasy = znaki || (k !== null && !NATURALNE.includes(k)) ? dane.klasy.map((x) => x.klasa) : NATURALNE;
+  return klasy.map((klasa) => ({ klasa, przycisk: dane.klasy[klasa].przycisk }));
+}
+
+// Dobra odpowiedź słowami, do pokazania po błędzie.
+export function poprawnaOdpowiedz(p, dane) {
+  switch (p.typ) {
+    case "wybor":
+      return p.opcje[p.dobra];
+    case "nazwa":
+      return miejsce(dane, p.struna, p.prog).nazwa;
+    case "nuta": {
+      const m = zMidi(dane, p.midi);
+      return p.zapis === "bemol" && m.nazwa_b ? m.nazwa_b : m.nazwa;
+    }
+    case "dzwiek":
+      return zMidi(dane, p.midi).nazwa;
+    case "znajdz": {
+      const m = dane.miejsca.find((x) => x.struna === p.struna && x.prog <= p.maxProg && x.klasa === p.klasa);
+      return `${m.nazwa}: struna ${m.struna}, próg ${m.prog}`;
+    }
+    case "struna":
+      return `struna ${p.numer}`;
+    case "prog":
+      return p.struna === undefined ? `próg ${p.prog}` : `struna ${p.struna}, próg ${p.prog}`;
+    default:
+      return "";
+  }
+}
+
 export function zapisNuty(p, dane) {
   const m = zMidi(dane, p.midi);
   if (!m) return null;
@@ -195,6 +230,16 @@ export function nastepnaLekcja(rozdzialy, akademia) {
     if (!stany[i].zaliczony) return { rozdzial: r.id, lekcja: null, boss: true };
   }
   return null;
+}
+
+// Następny krok jako odnośnik: {adres, tytul, rozdzial, boss} albo null, gdy wszystko zaliczone.
+export function coDalej(rozdzialy, akademia) {
+  const n = nastepnaLekcja(rozdzialy, akademia);
+  if (!n) return null;
+  const rozdzial = rozdzialy.find((r) => r.id === n.rozdzial);
+  if (n.boss) return { adres: `#akademia/${rozdzial.id}/boss`, tytul: `Boss rozdziału ${rozdzial.numer}`, rozdzial, boss: true };
+  const lekcja = rozdzial.lekcje.find((l) => l.id === n.lekcja);
+  return { adres: `#akademia/${rozdzial.id}/${lekcja.id}`, tytul: lekcja.tytul, rozdzial, boss: false };
 }
 
 // Boss: do 10 różnych pytań z puli, w losowej kolejności.

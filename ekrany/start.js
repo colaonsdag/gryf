@@ -11,6 +11,7 @@ import { QUIZY } from "../quizy.js";
 import { opanowanie, postepDnia, ranga, seriaAktualna, doPowtorki } from "../postep-rdzen.js";
 import { dopasujDoPoziomu } from "../quiz-rdzen.js";
 import { punktow } from "../odmiana.js";
+import { panelDalej } from "./akademia.js";
 
 function powitanieDnia(godzina) {
   if (godzina < 5) return "Dobry wieczór";
@@ -126,7 +127,7 @@ export function ekranStart(dane) {
     const dodaj = zbudujDodaj();
 
     element.replaceChildren(
-      ...[ostrzezenie, powitanie, el("div", { class: "siatka-startu" }, cel, rangaPanel), powtorka, quizy, mapa, dodaj].filter(Boolean)
+      ...[ostrzezenie, powitanie, dane ? panelDalej({ naStart: true }) : null, el("div", { class: "siatka-startu" }, cel, rangaPanel), powtorka, quizy, mapa, dodaj].filter(Boolean)
     );
   }
 
