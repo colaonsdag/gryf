@@ -1,6 +1,6 @@
 # Gryf 2.0: Akademia gryfu i nut — projekt
 
-Data: 2026-12-10. Status: do akceptacji.
+Data: 2026-12-10, poprawiony 2026-12-11 po decyzjach właściciela. Status: zaakceptowany, w budowie.
 
 ## 1. Po co
 
@@ -19,17 +19,21 @@ gitarze w ćwiczeniach i wyglądu, który motywuje.
 
 1. **Akademia**: rozdziały krótkich, interaktywnych lekcji, które tłumaczą i uczą krok po kroku.
 2. **Ćwiczenia z mikrofonem**: aplikacja słucha gitary i sprawdza, czy uczeń zagrał właściwą nutę.
-3. **Wspólny silnik postępu**: każdy moduł zgłasza zdarzenia, silnik liczy XP, serie, opanowanie
-   każdego miejsca na gryfie i każdej nuty, odznaki i **oceny 1–6**.
+3. **Wspólny silnik postępu**: każdy moduł zgłasza zdarzenia, silnik liczy **punkty**, serie, opanowanie
+   każdego miejsca na gryfie i każdej nuty oraz odznaki. **Bez ocen 1–6** — liczą się tylko punkty.
 4. **Gry na czas**: Blitz 60 s, Spadające nuty, Boss rozdziału, Pojedynek, Rytm z metronomem.
 5. **Profesjonalny wygląd**: spójny system wizualny, realistyczny gryf, maskotka, animacje, dźwięki nagród.
-6. **Dzienniczek ucznia**: oceny, mapa gryfu, co powtórzyć; do pokazania na lekcji i wydruku (PDF).
+6. **Postępy ucznia**: punkty, ranga, mapa gryfu, odznaki, co powtórzyć; do pokazania na lekcji i wydruku.
+8. **Trzy poziomy trudności** wszędzie tam, gdzie się ćwiczy: **łatwy, średni, trudniejszy**.
+   Aplikacja nie zakłada wieku, klasy ani zaawansowania ucznia — uczeń sam wybiera poziom.
 7. Zachować wszystko, co działa (stroik, metronom, obecne quizy, praca offline, dostępność).
 
 ## 3. Nie-cele
 
 - Konta, logowanie, serwer, synchronizacja. **Każdy uczeń ma własną aplikację na swoim urządzeniu.**
 - Jakiekolwiek połączenie z dziennikiem nauczyciela (Mobireg) ani z urządzeniem nauczyciela.
+- Oceny szkolne 1–6, tryb nauczyciela, PIN-y (decyzja właściciela z 2026-12-11).
+- Dopasowanie treści do wieku, klasy czy stopnia zaawansowania ucznia.
 - Analityka, śledzenie, reklamy, zewnętrzne skrypty.
 - Nauka akordów, tabulatur, techniki prawej ręki (poza zakresem tej wersji).
 - Utwory chronione prawem autorskim (tylko melodie ludowe i z domeny publicznej).
@@ -76,7 +80,7 @@ po prostu z plików.
 ```
 widoki (ekrany, komponenty SVG/canvas)  ──zgłaszają zdarzenia──▶  silnik postępu (czysty)
           ▲                                                           │
-          └────────── subskrypcja stanu (profil, XP, opanowanie) ◀────┘
+          └────────── subskrypcja stanu (profil, punkty, opanowanie) ◀────┘
 usługi: audio (synteza), mikrofon (wspólny strumień), egzaminator (nuta z mikrofonu), magazyn
 ```
 
@@ -92,8 +96,8 @@ usługi: audio (synteza), mikrofon (wspólny strumień), egzaminator (nuta z mik
 
 ### 7.2 Profil i postęp (silnik)
 
-- **Profile**: kilka profili na jednym urządzeniu (rodzeństwo) — wybór przy starcie, imię + awatar
-  (wariant maskotki). Domyślnie jeden.
+- **Profile**: kilka profili na jednym urządzeniu (np. rodzeństwo), bez haseł i PIN-ów — imię + kolor
+  awatara. Przy pierwszym uruchomieniu powstaje jeden profil; kolejne można dodać w Postępach.
 - **Umiejętności** (klucze opanowania):
   - `miejsce:S-P` — 78 miejsc gryfu (6 strun × progi 0–12),
   - `nuta:POZ:ZNAK` — nuty na pięciolinii (pozycja + krzyżyk/bemol),
@@ -103,10 +107,14 @@ usługi: audio (synteza), mikrofon (wspólny strumień), egzaminator (nuta z mik
   zła → pudełko 1. Termin kolejnej powtórki: 0 / 1 / 2 / 4 / 8 / 16 dni. Szybka odpowiedź liczy się
   pełniej niż wolna (próg zależny od rodzaju zadania). Opanowanie % = funkcja pudełka i ostatnich
   wyników. Pytania w quizach i ćwiczeniach losowane z wagą: zaległe i słabe częściej.
-- **XP**: punkty za dobre odpowiedzi, mnożnik serii (x2 od 5 z rzędu, x3 od 10, w grach na czas),
-  bonus za szybkość, nagrody za ukończone lekcje i bossy. Rangi według łącznego XP
-  (np. Adept → Grajek → Muzyk → Mistrz gryfu → Wirtuoz) — progi do dostrojenia.
-- **Cel dnia** (domyślnie 50 XP) i **seria dni**. Jeden „dzień ochronny” na tydzień, żeby seria
+- **Punkty**: za dobre odpowiedzi, mnożnik poziomu trudności (łatwy ×1, średni ×2, trudniejszy ×3),
+  mnożnik serii trafień (x2 od 5 z rzędu, x3 od 10), bonus za szybkość, nagrody za ukończone lekcje
+  i bossy. Rangi według łącznej liczby punktów (Adept → Grajek → Muzyk → Mistrz gryfu → Wirtuoz).
+- **Trzy poziomy trudności** (wspólne dla quizów, gier i bossów):
+  - *łatwy*: I pozycja (progi 0–3), dźwięki bez znaków, kolory dźwięków włączone, 20 s na odpowiedź;
+  - *średni*: progi 0–5, z krzyżykami i bemolami, kolory przygaszone, 10 s;
+  - *trudniejszy*: cały gryf do XII progu, bez kolorów, 5 s.
+- **Cel dnia** (domyślnie 100 punktów) i **seria dni**. Jeden „dzień ochronny” na tydzień, żeby seria
   nie przepadała za jedną przerwę. Bez zawstydzania; przerwana seria to neutralny komunikat.
 - **Zadanie dnia**: krótki zestaw z zaległych powtórek + jedno nowe wyzwanie.
 - **Odznaki**: lista w danych (np. „Puste struny”, „Zdobywca 5. progu”, „Bez pomyłki”,
@@ -114,19 +122,14 @@ usługi: audio (synteza), mikrofon (wspólny strumień), egzaminator (nuta z mik
 - **Mapa podboju gryfu**: gryf zabarwiony według opanowania każdego miejsca; ta sama mapa
   dla pięciolinii.
 
-### 7.3 Oceny 1–6
+### 7.3 Punkty zamiast ocen
 
-- Ocena z każdego rozdziału Akademii = wynik **testu Bossa** (trafność i czas) połączony
-  z opanowaniem umiejętności rozdziału. Domyślne progi: ≥95% → 6, ≥85% → 5, ≥70% → 4,
-  ≥55% → 3, ≥40% → 2, poniżej → 1.
-- Ocena okresowa w Dzienniczku: średnia ocen rozdziałów z ostatniego okresu + opanowanie powtórek.
-- **Tryb nauczyciela** (ukryty, PIN ustawiany przez nauczyciela na urządzeniu ucznia, np. na lekcji):
-  zmiana progów ocen, zadanie na tydzień (wybrany rozdział/ćwiczenie i cel), wyzerowanie oceny.
-  To ochrona „przed przypadkiem”, nie zabezpieczenie: aplikacja działa w przeglądarce ucznia.
-- **Dzienniczek ucznia**: oceny, mapa gryfu, lista do powtórki, seria, ranga, czas nauki w tygodniu;
-  widok do druku/PDF (`window.print()` z osobnym arkuszem stylów druku).
-- **Kopia postępu**: eksport do pliku `.json` (z sumą kontrolną utrudniającą ręczne „poprawianie”
-  ocen — znowu: odstraszanie, nie bezpieczeństwo) i import przy zmianie telefonu.
+- **Bez ocen 1–6 i bez trybu nauczyciela.** Uczeń zbiera punkty, rangi, odznaki i gwiazdki bossów.
+- **Boss rozdziału**: test na czas; zaliczenie ≥ 70% dobrych odpowiedzi odblokowuje następny rozdział.
+  Gwiazdki (1–3 za ≥70 / ≥85 / ≥95%) to nagroda w grze, nie ocena.
+- **Postępy ucznia** (ekran): punkty i ranga, seria dni, mapa gryfu, mapa pięciolinii, odznaki,
+  lista do powtórki, czas nauki w tygodniu; widok do druku (`window.print()`), żeby pokazać na lekcji.
+- **Kopia postępu**: eksport do pliku `.json` i import przy zmianie telefonu (z kontrolą poprawności pliku).
 
 ### 7.4 Mikrofon i egzaminator
 
@@ -145,15 +148,16 @@ usługi: audio (synteza), mikrofon (wspólny strumień), egzaminator (nuta z mik
   wysokość; struna jest częścią polecenia, nie kontroli.
 - Ćwiczenia: **Zagraj tę nutę** (pięciolinia lub nazwa), **Echo** (aplikacja gra, uczeń powtarza),
   **Ścieżka** (gama / melodia nuta po nucie, kursor przesuwa się po trafieniu).
-- Jakość: zestaw nagrań testowych (syntetycznych w testach + kilka prawdziwych nagrań gitary,
-  jeśli właściciel dostarczy) do sprawdzenia trafności egzaminatora.
+- Jakość: zestaw sygnałów testowych generowanych w testach (szarpana struna Karplus–Strong z `struna.js`,
+  z alikwotami, szumem, rozstrojeniem i oktawowymi pomyłkami) do sprawdzenia trafności egzaminatora.
+  Właściciel nie dostarcza nagrań (decyzja z 2026-12-11).
 
 ### 7.5 Akademia (treść)
 
 Lekcje opisane danymi (`akademia/*.js`): kroki typu *wyjaśnienie* (tekst + ilustracja/animacja),
 *pokaz* (animacja na gryfie/pięciolinii), *spróbuj* (interakcja z natychmiastową odpowiedzią),
-*mini-test*. Rozdział kończy **Boss** (test na czas → ocena). Kolejny rozdział odblokowuje
-zaliczony Boss (≥ ocena 3).
+*mini-test*. Rozdział kończy **Boss** (test na czas → punkty i gwiazdki). Kolejny rozdział odblokowuje
+zaliczony Boss (≥ 70%).
 
 Rozdziały (treść pisana przez budującego po polsku, do przejrzenia przez nauczyciela):
 1. Gitara z bliska: struny, ich numery, progi, siodełko, jak liczyć progi.
@@ -170,14 +174,14 @@ z literą; na wyższych poziomach kolory bledną), powtórki rozłożone w czasi
 
 ### 7.6 Ćwiczenia i gry
 
-- **Quizy** (obecne 4 rodzaje × 4 poziomy) zostają, przeniesione na nowy wygląd i silnik postępu;
-  losowanie ważone opanowaniem; tryb „z kolorami / bez kolorów”.
+- **Quizy** (obecne 4 rodzaje) zostają, przeniesione na nowy wygląd, silnik postępu i 3 poziomy trudności
+  (zastępują dawne 4 poziomy i osobny wybór czasu); losowanie ważone opanowaniem.
 - **Blitz 60 s**: jak najwięcej dobrych odpowiedzi w minutę, mnożnik serii, rekordy.
 - **Spadające nuty** (canvas): nuty spadają na pięciolinii; uczeń gra je na gitarze (mikrofon)
   albo stuka nazwę; tempo rośnie; 3 życia.
-- **Boss rozdziału**: mieszanka zadań rozdziału na czas → ocena.
+- **Boss rozdziału**: mieszanka zadań rozdziału na czas → punkty i gwiazdki.
 - **Pojedynek**: dwoje graczy na jednym urządzeniu na zmianę (lub podzielony ekran na tablecie).
-- **Rytm**: metronom gra, uczeń gra wskazaną nutę na raz; ocena trafienia w czas i wysokość.
+- **Rytm**: metronom gra, uczeń gra wskazaną nutę na raz; punkty za trafienie w czas i wysokość.
 
 ### 7.7 Wygląd
 
@@ -193,13 +197,13 @@ z literą; na wyższych poziomach kolory bledną), powtórki rozłożone w czasi
 - **Maskotka „Gryfek”** (gryf — stworzenie z mitologii, gra słów z nazwą): ilustracja SVG
   w kilku stanach (radość, zachęta, podpowiedź, świętowanie). Rysowana w SVG w kodzie;
   Canva opcjonalnie do grafik promocyjnych/ikony, jeśli łącznik będzie działał.
-- **Ruch**: przejścia ekranów, sprężyste przyciski, licznik XP, konfetti przy rekordach
+- **Ruch**: przejścia ekranów, sprężyste przyciski, licznik punktów, konfetti przy rekordach
   i awansach; wszystko wyłączane przy `prefers-reduced-motion`.
 - **Dźwięki interfejsu**: syntezowane w Web Audio (bez plików): trafienie, błąd, seria, awans;
   osobny wyłącznik.
 - **Nawigacja**: telefon — dolny pasek: Start, Akademia, Ćwicz, Narzędzia (stroik, metronom),
-  Dzienniczek. Komputer/tablet — boczna kolumna. Ekran **Start** (pulpit): powitanie z maskotką,
-  cel dnia, seria, zadanie dnia, „kontynuuj lekcję”, miniatura mapy gryfu, ranga i XP.
+  Postępy. Komputer/tablet — boczna kolumna. Ekran **Start** (pulpit): powitanie z maskotką,
+  cel dnia, seria, zadanie dnia, „kontynuuj lekcję”, miniatura mapy gryfu, ranga i punkty.
 - Nowa ikona aplikacji i ekran powitalny w spójnym stylu.
 
 ### 7.8 Dostępność i wydajność
@@ -215,30 +219,29 @@ Każdy etap kończy się działającą aplikacją i osobną zmianą do scalenia 
 |---|---|
 | 0. Fundament | testy istniejących rdzeni, magazyn + migracja, szyna zdarzeń, silnik postępu (rdzeń + testy), system wizualny, nowa nawigacja i router |
 | 1. Wygląd | nowy wygląd wszystkich istniejących ekranów, nowy gryf, maskotka, animacje, dźwięki UI, ikona |
-| 2. Postęp | XP, powtórki, mapa gryfu, odznaki, cel i seria, pulpit Start, Dzienniczek, kopia do pliku |
+| 2. Postęp | punkty, powtórki, mapa gryfu, odznaki, cel i seria, pulpit Start, Postępy, profile, kopia do pliku |
 | 3. Mikrofon | wspólny mikrofon, egzaminator, Zagraj nutę, Echo, Ścieżka |
-| 4. Akademia | silnik lekcji + 7 rozdziałów + Bossy + oceny |
+| 4. Akademia | silnik lekcji + 7 rozdziałów + Bossy z gwiazdkami |
 | 5. Gry | Blitz, Spadające nuty, Pojedynek, Rytm |
-| 6. Nauczyciel | tryb nauczyciela z PIN-em, zadanie na tydzień, druk Dzienniczka |
 
 ## 9. Decyzje podjęte przez budującego (do sprawdzenia przez właściciela)
 
-- Kilka profili na jednym urządzeniu (rodzeństwo).
-- Oceny z Bossów rozdziałów + opanowanie; domyślne progi jak w 7.3.
-- Tryb nauczyciela z PIN-em na urządzeniu ucznia zamiast panelu nauczyciela.
-- Kopia postępu do pliku z sumą kontrolną.
+- Decyzje właściciela z 2026-12-11: bez ocen 1–6 (tylko punkty), bez trybu nauczyciela i PIN-ów,
+  trzy poziomy trudności (łatwy, średni, trudniejszy), bez dopasowania do wieku/klasy,
+  kilka profili na jednym urządzeniu, bez nagrań od właściciela.
+- Kopia postępu do pliku z kontrolą poprawności.
 - Maskotka „Gryfek”, rysowana w SVG.
 - Dolny pasek nawigacji z pięcioma sekcjami.
 - Kolory dźwięków jako pomoc wygaszana na wyższych poziomach.
 - Publikacja: praca na gałęzi roboczej; do gałęzi głównej (czyli do uczniów) trafia tylko etap
   w całości gotowy i przetestowany. Żadnych „wkrótce” i pustych sekcji w aplikacji uczniów.
-- Mikrofon strojony pod gitary klasyczne (struny nylonowe), typowe w szkole muzycznej;
-  ćwiczenia z mikrofonem oznaczone „beta”, dopóki nauczyciel nie sprawdzi ich na prawdziwych gitarach.
+- Mikrofon strojony pod gitary klasyczne (struny nylonowe); ćwiczenia z mikrofonem oznaczone „beta”,
+  dopóki nie zostaną sprawdzone na prawdziwych gitarach.
 - `sw.js` ma nagłówek „Wygenerowane przez app.publikuj”, a generatora nie ma w tym repozytorium.
   Jeśli właściciel go nie wskaże, w repozytorium powstanie własny skrypt deweloperski
   (`narzedzia/publikuj.mjs`), który generuje listę plików i skrót wersji w `sw.js`.
 
 ## 10. Pozostawione budującemu
 
-Dokładne wartości XP i progów rang, krzywe trudności gier, kolory i czcionki w ramach kierunku
+Dokładne wartości punktów i progów rang, krzywe trudności gier, kolory i czcionki w ramach kierunku
 z 7.7, treść lekcji (do przeglądu przez nauczyciela), podział plików, szczegóły animacji.
