@@ -1,165 +1,106 @@
-// Quizy: wybór quizu i poziomu, runda 10 pytań, odpowiedź, wynik końcowy. Nic nie robi przy imporcie.
+// Runda quizu: 10 pytań na czas, punkty z silnika postępu, podsumowanie. Nic nie robi przy imporcie.
+// Pytania w rundzie mogą być różnych rodzajów (powtórka dnia miesza quizy).
 
 import { el, svg } from "./dom.js";
-import { wczytaj, zapisz } from "./pamiec.js";
 import * as audio from "./audio.js";
+import * as postep from "./postep.js";
 import { rysujPieciolinie } from "./pieciolinia.js";
 import { zbudujGryf } from "./gryf.js";
-import { zbudujDodaj } from "./telefon.js";
+import { ikona } from "./ikony.js";
+import { rysujGryfka } from "./maskotka.js";
+import { dzwiekUI } from "./dzwieki-ui.js";
+import { plusPunkty, konfetti, pasekPostepu } from "./ui.js";
+import { POZIOMY } from "./trudnosc-rdzen.js";
+import { mnoznikSerii } from "./postep-rdzen.js";
 import {
   DLUGOSC_RUNDY,
-  LIMITY_CZASU,
-  czyWyzej,
+  kluczUmiejetnosci,
   kluczWyniku,
+  limitCzasu,
   listaDoPowtorki,
   losujRunde,
   nazwaDzwieku,
   nutaPytania,
   odlicz,
-  opisWyniku,
   przyciskiKlas,
   sprawdz,
-  sprawdzLimit,
-  zaktualizujNajlepszy,
 } from "./quiz-rdzen.js";
 
-const KLUCZ_WYNIKOW = "gryf.wyniki";
-const KLUCZ_LIMITU = "gryf.czas";
 const KONCOWKA = 3; // ostatnie sekundy odliczania są wyróżnione
 const OCHRONA_MS = 500; // po końcu czasu spóźnione stuknięcie nie przeskakuje pytania
 const OPOZNIENIE_DZWIEKU = 1.4; // sekundy między wzorcem a pytanym dźwiękiem
 
-const MIEJSCA = ["struny 1–3", "wszystkie struny", "krzyżyki i bemole", "cały gryf do XII progu"];
-
-const QUIZY = [
-  { rodzaj: "dzwiek", tytul: "Jaki to dźwięk?", opis: "Posłuchaj i nazwij dźwięk.", poziomy: ["c, e, g", "od c do g", "gama C-dur", "z krzyżykami i bemolami"] },
-  { rodzaj: "nutka", tytul: "Jaka to nutka?", opis: "Nazwij nutę z pięciolinii.", poziomy: MIEJSCA },
-  { rodzaj: "nazwa", tytul: "Jak się nazywa?", opis: "Nazwij dźwięk z gryfu.", poziomy: MIEJSCA },
-  { rodzaj: "progi", tytul: "Który próg?", opis: "Znajdź nutę na gryfie.", poziomy: MIEJSCA },
+export const QUIZY = [
+  { rodzaj: "dzwiek", tytul: "Jaki to dźwięk?", opis: "Posłuchaj i nazwij dźwięk.", ikona: "ucho", odcien: "sluch" },
+  { rodzaj: "nutka", tytul: "Jaka to nutka?", opis: "Nazwij nutę z pięciolinii.", ikona: "pieciolinia", odcien: "nuty" },
+  { rodzaj: "nazwa", tytul: "Jak się nazywa?", opis: "Nazwij dźwięk wskazany na gryfie.", ikona: "gryf", odcien: "gryf" },
+  { rodzaj: "progi", tytul: "Który próg?", opis: "Znajdź nutę na gryfie.", ikona: "kotwica", odcien: "progi" },
 ];
 
-// Rysunek na karcie quizu pokazuje, na co będzie się patrzeć.
-function obrazek(rodzaj, dane) {
-  const miejsce = (struna, prog) => dane.miejsca.find((m) => m.struna === struna && m.prog === prog);
-  const ramka = el("div", { class: "obrazek", "aria-hidden": "true" });
-  if (rodzaj === "dzwiek") {
-    let d = "M0 50";
-    for (let x = 1; x <= 240; x++) d += ` L${x} ${(50 - 44 * Math.exp(-x / 80) * Math.sin(x / 5)).toFixed(1)}`;
-    ramka.append(svg("svg", { viewBox: "-4 0 248 100" }, svg("path", { class: "fala", d })));
-  } else if (rodzaj === "nutka") {
-    ramka.append(rysujPieciolinie({ nuty: [miejsce(2, 1).pieciolinia], bezNazwy: true }));
-  } else {
-    const gryf = zbudujGryf(ramka, dane, { wycinek: "28 12 320 204" });
-    gryf.ustawKropke(miejsce(2, rodzaj === "nazwa" ? 3 : 1), "neutralna");
-    if (rodzaj === "progi") gryf.zaznacz(miejsce(2, 3), "neutralna");
-  }
-  return ramka;
+export const quiz = (rodzaj) => QUIZY.find((q) => q.rodzaj === rodzaj);
+
+function ikonaWyniku(dobrze) {
+  return ikona(dobrze ? "ptaszek" : "krzyzyk");
 }
 
-function ikona(dobrze) {
-  const rysunek = dobrze
-    ? svg("path", { d: "M4 13 L10 19 L21 6", class: "ikona-ptaszek" })
-    : svg("path", { d: "M5 5 L19 19 M19 5 L5 19", class: "ikona-krzyzyk" });
-  return svg("svg", { viewBox: "0 0 26 26", class: dobrze ? "ikona ikona-dobrze" : "ikona ikona-zle", "aria-hidden": "true" }, rysunek);
+function pierscienCzasu() {
+  const r = 23;
+  const obwod = 2 * Math.PI * r;
+  const luk = svg("circle", { class: "czas-luk", cx: 27, cy: 27, r, "stroke-dasharray": obwod, "stroke-dashoffset": 0 });
+  const liczba = el("span", { class: "czas-liczba", role: "timer", "aria-label": "Czas na odpowiedź" });
+  const blok = el("div", { class: "czas" }, svg("svg", { viewBox: "0 0 54 54", "aria-hidden": "true" }, svg("circle", { class: "czas-tlo", cx: 27, cy: 27, r }), luk), liczba);
+  return {
+    element: blok,
+    ustaw(zostaloMs, limitMs) {
+      const sekundy = Math.ceil(zostaloMs / 1000);
+      luk.setAttribute("stroke-dashoffset", String(obwod * (1 - zostaloMs / limitMs)));
+      liczba.textContent = String(sekundy);
+      blok.classList.toggle("koncowka", sekundy <= KONCOWKA);
+    },
+  };
 }
 
-export function zbudujQuizy(panel, dane) {
-  if (!dane) {
-    panel.replaceChildren(el("p", { class: "blad" }, "Nie udało się wczytać danych. Odśwież stronę."));
-    return;
-  }
-  let wyniki = wczytaj(KLUCZ_WYNIKOW, {});
-  if (!wyniki || typeof wyniki !== "object" || Array.isArray(wyniki)) wyniki = {};
-  let limit = sprawdzLimit(wczytaj(KLUCZ_LIMITU, null));
+function kolorySesji(trudnosc) {
+  return postep.profil().ustawienia.kolory ? POZIOMY[trudnosc].kolory : "brak";
+}
+
+function czyZwarty(trudnosc, rodzaj) {
+  if (trudnosc === "trudny" || typeof matchMedia !== "function") return false;
+  if (rodzaj === "progi" && trudnosc !== "latwy") return false;
+  return matchMedia("(max-width: 600px)").matches;
+}
+
+// opcje: {rodzaj, trudnosc, pytania?, tytul, idRekordu?, naKoniec(): void, naZamkniecie(): void}
+export function uruchomQuiz(kontener, dane, opcje) {
+  const trudnosc = opcje.trudnosc;
+  const kolory = kolorySesji(trudnosc);
+  const limitMs = limitCzasu(trudnosc) * 1000;
+  const nowePytania = () => opcje.pytania || losujRunde(opcje.rodzaj, trudnosc, dane, Math.random, postep.wagaDla);
   let sesja = null;
-  let ekran = "wybor";
   let odliczanie = null;
+  let ekran = "pytanie";
+  let sprzatnij = () => {};
 
   function zatrzymajCzas() {
     clearInterval(odliczanie);
     odliczanie = null;
   }
 
-  function wyborCzasu() {
-    return el(
-      "div",
-      { class: "wybor-czasu", role: "group", "aria-labelledby": "wybor-czasu-opis" },
-      el("span", { id: "wybor-czasu-opis" }, "Czas na odpowiedź"),
-      LIMITY_CZASU.map((s) =>
-        el(
-          "button",
-          {
-            type: "button",
-            "aria-pressed": s === limit ? "true" : "false",
-            onclick: () => {
-              limit = s;
-              zapisz(KLUCZ_LIMITU, s);
-              pokazWybor();
-              panel.querySelector('.wybor-czasu [aria-pressed="true"]').focus({ preventScroll: true });
-            },
-          },
-          `${s} s`
-        )
-      )
-    );
-  }
-
-  function quiz(rodzaj) {
-    return QUIZY.find((q) => q.rodzaj === rodzaj);
-  }
-
-  function pokazWybor() {
-    ekran = "wybor";
-    sesja = null;
-    zatrzymajCzas();
-    audio.ucisz();
-    panel.removeAttribute("data-quiz");
-    panel.removeAttribute("data-stan");
-    const karty = QUIZY.map((q) =>
-      el(
-        "article",
-        { class: "karta karta-quizu" },
-        el("h3", {}, q.tytul),
-        el("p", { class: "opis" }, q.opis),
-        obrazek(q.rodzaj, dane),
-        el(
-          "div",
-          { class: "poziomy" },
-          [1, 2, 3, 4].map((poziom) => {
-            return el(
-              "button",
-              { type: "button", class: "poziom", onclick: () => startRundy(q.rodzaj, poziom) },
-              el("span", { class: "poziom-nazwa", "aria-label": `Poziom ${poziom}` }, String(poziom)),
-              el("span", { class: "poziom-opis" }, q.poziomy[poziom - 1]),
-              el("span", { class: "najlepszy" }, opisWyniku(wyniki[kluczWyniku(q.rodzaj, poziom, limit)]))
-            );
-          })
-        )
-      )
-    );
-    const dodaj = zbudujDodaj();
-    panel.replaceChildren(wyborCzasu(), el("div", { class: "karty-quizow" }, karty), ...(dodaj ? [dodaj] : []));
-  }
-
-  // Gryf zwarty (progi 0-4) tylko na poziomach 1-3 i na wąskim ekranie telefonu.
-  function czyZwarty() {
-    if (sesja.poziom > 3 || typeof matchMedia !== "function") return false;
-    return matchMedia("(max-width: 600px)").matches;
-  }
-
-  function startRundy(rodzaj, poziom) {
+  function start() {
+    document.body.classList.add("w-rundzie");
     sesja = {
-      rodzaj,
-      poziom,
-      pytania: losujRunde(rodzaj, poziom, dane, Math.random),
+      pytania: nowePytania(),
       nr: 0,
       wynik: 0,
-      limit,
       czas: 0,
+      punkty: 0,
+      seria: 0,
+      najdluzszaSeria: 0,
       ochronaDo: 0,
       odpowiedzi: [],
       odpowiedziano: false,
     };
+    dzwiekUI("start");
     pokazPytanie();
   }
 
@@ -172,104 +113,123 @@ export function zbudujQuizy(panel, dane) {
     zatrzymajCzas();
     audio.ucisz();
     sesja.odpowiedziano = false;
-    panel.setAttribute("data-quiz", sesja.rodzaj);
-    panel.setAttribute("data-stan", "pytanie");
     const p = sesja.pytania[sesja.nr];
-    const q = quiz(sesja.rodzaj);
-    const nuta = nutaPytania(p, dane);
+    const nuta = { ...nutaPytania(p, dane), klasa: p.klasa };
     const nazwa = nazwaDzwieku(p, dane);
     const miejsce = miejsceZPytania(p);
+    kontener.className = `quiz kolory-${kolory}`;
+    kontener.dataset.quiz = p.rodzaj;
 
-    const wynikEl = el("span", { class: "wynik-biezacy" }, `Wynik: ${sesja.wynik}`);
-    const pytanie = {
+    // Pasek u góry: zamknięcie, kropki rundy, punkty i mnożnik serii.
+    const kropki = el(
+      "div",
+      { class: "kropki-rundy", "aria-label": `Pytanie ${sesja.nr + 1} z ${DLUGOSC_RUNDY}`, role: "img" },
+      sesja.pytania.map((_, i) => {
+        const o = sesja.odpowiedzi[i];
+        return el("span", { class: o ? (o.dobrze ? "dobrze" : "zle") : i === sesja.nr ? "teraz" : "" });
+      })
+    );
+    const licznikPunktow = el("span", { class: "chip chip-punkty liczby" }, ikona("gwiazda"), String(sesja.punkty));
+    const mnoznik = el("span", { class: "mnoznik", hidden: mnoznikSerii(sesja.seria) === 1 }, `×${mnoznikSerii(sesja.seria)}`);
+    const gora = el(
+      "div",
+      { class: "quiz-gora" },
+      el("button", { type: "button", class: "ikonowy cichy", "aria-label": "Zakończ rundę", onclick: zamknij }, ikona("zamknij")),
+      kropki,
+      el("div", { class: "licznik-quizu" }, mnoznik, licznikPunktow)
+    );
+
+    const tresc = {
       dzwiek: "Jaki dźwięk słychać po wzorcu c?",
       nutka: "Jaka to nutka?",
       nazwa: "Jak się nazywa ten dźwięk?",
-      progi: sesja.poziom <= 2 ? `Znajdź nutę ${nazwa} na strunie ${p.struna}` : `Znajdź tę nutę na strunie ${p.struna}`,
-    }[sesja.rodzaj];
-    const czasLiczba = el("span", { class: "czas-liczba", role: "timer", "aria-label": "Czas na odpowiedź" });
-    const pasek = el(
-      "div",
-      { class: "quiz-pasek" },
-      el("h2", {}, pytanie),
-      el("span", { class: "postep" }, `Poziom ${sesja.poziom}`),
-      el("span", { class: "postep" }, `Pytanie ${sesja.nr + 1} z ${DLUGOSC_RUNDY}`),
-      wynikEl,
-      czasLiczba,
-      el("button", { type: "button", onclick: pokazWybor }, "Zakończ")
-    );
+      progi: trudnosc === "latwy" ? `Znajdź ${nazwa} na strunie ${p.struna}` : `Znajdź tę nutę na strunie ${p.struna}`,
+    }[p.rodzaj];
+    const czas = pierscienCzasu();
+    const pytanie = el("div", { class: "quiz-pytanie" }, el("h2", {}, tresc), czas.element);
 
-    // Pięciolinia i gryf są zawsze na swoim miejscu. Nuta, która byłaby odpowiedzią, pojawia się dopiero po niej.
-    const nutaWPytaniu = sesja.rodzaj === "nutka" || sesja.rodzaj === "progi";
-    const blokPieciolinii = el("div", { class: "blok-pieciolinii" }, rysujPieciolinie({ nuty: nutaWPytaniu ? [nuta] : [], bezNazwy: true }));
-
+    // Pięciolinia i gryf zawsze na swoim miejscu. Nuta, która byłaby odpowiedzią, pojawia się dopiero po niej.
+    const nutaWPytaniu = p.rodzaj === "nutka" || p.rodzaj === "progi";
+    const blokPieciolinii = el("div", { class: "blok-pieciolinii" }, rysujPieciolinie({ nuty: nutaWPytaniu ? [nuta] : [], bezNazwy: true, kolory: "brak" }));
     const blokGryfu = el("div", { class: "gryf-ramka" });
+    const zwarty = czyZwarty(trudnosc, p.rodzaj);
     const gryf = zbudujGryf(blokGryfu, dane, {
       etykieta: "Gryf gitary",
-      zwarty: czyZwarty(),
-      onWybor: sesja.rodzaj === "progi" ? (m) => odpowiedz({ struna: m.struna, prog: m.prog }, m) : undefined,
+      zwarty,
+      progiZwarte: POZIOMY[trudnosc].maxProg <= 4 ? 4 : 5,
+      kolory,
+      onWybor: p.rodzaj === "progi" ? (m) => odpowiedz({ struna: m.struna, prog: m.prog }, m) : undefined,
     });
-    if (sesja.rodzaj === "nazwa") gryf.ustawKropke(miejsce, "neutralna");
-    if (sesja.rodzaj === "progi") gryf.ograniczDoStruny(p.struna);
-
+    if (p.rodzaj === "nazwa") gryf.ustawKropke(miejsce, "neutralna");
+    if (p.rodzaj === "progi") gryf.ograniczDoStruny(p.struna);
     const scena = el("div", { class: "scena" }, blokPieciolinii, blokGryfu);
 
     const odpowiedzi = el("div", { class: "odpowiedzi", role: "group", "aria-label": "Odpowiedzi" });
     const przyciskiOdp = new Map();
-    if (sesja.rodzaj !== "progi") {
-      for (const { klasa, przycisk } of przyciskiKlas(sesja.rodzaj, sesja.poziom, dane)) {
-        const b = el("button", { type: "button", class: "odpowiedz", onclick: () => odpowiedz(klasa, null) }, przycisk);
+    if (p.rodzaj !== "progi") {
+      for (const { klasa, przycisk } of przyciskiKlas(p.rodzaj, trudnosc, dane)) {
+        const b = el(
+          "button",
+          { type: "button", class: `odpowiedz k${klasa}`, onclick: (e) => odpowiedz(klasa, null, false, e.currentTarget) },
+          kolory !== "brak" ? el("i", { class: "kolor-dzwieku", "aria-hidden": "true" }) : null,
+          przycisk
+        );
         przyciskiOdp.set(klasa, b);
         odpowiedzi.append(b);
       }
     }
-
     odpowiedzi.classList.toggle("duzo", przyciskiOdp.size > 7);
 
-    const komunikat = el("span", { class: "komunikat", role: "status", "aria-live": "polite" });
-    const nastepne = el("button", { type: "button", class: "glowny duzy", hidden: true, onclick: nastepnePytanie }, "Następne");
-    const pasekWyniku = el("div", { class: "wynik-pasek" }, komunikat);
-    if (sesja.rodzaj === "dzwiek") {
-      pasekWyniku.append(
-        el("button", { type: "button", class: "duzy", onclick: () => grajWzorzec(false) }, "Wzorzec c"),
-        el("button", { type: "button", class: "duzy", onclick: () => grajWzorzec(true) }, "Jeszcze raz")
+    const informacja = el("div", { class: "informacja", role: "status", "aria-live": "polite" });
+    const nastepne = el("button", { type: "button", class: "glowny duzy", onclick: nastepnePytanie }, sesja.nr + 1 < DLUGOSC_RUNDY ? "Dalej" : "Wynik");
+    const przyciskiDzwieku =
+      p.rodzaj === "dzwiek"
+        ? [
+            el("button", { type: "button", class: "duzy", onclick: () => grajWzorzec(false) }, ikona("glosnik"), "Wzorzec c"),
+            el("button", { type: "button", class: "duzy", onclick: () => grajWzorzec(true) }, ikona("powtorka"), "Jeszcze raz"),
+          ]
+        : [];
+    function informacjaPrzed() {
+      informacja.className = "informacja";
+      informacja.replaceChildren(
+        rysujGryfka({ nastroj: "mysli", rozmiar: 56 }),
+        el("div", { class: "teksty" }, el("strong", {}, "Twoja kolej"), el("span", {}, `${POZIOMY[trudnosc].nazwa} poziom, ${limitCzasu(trudnosc)} s na odpowiedź`)),
+        el("div", { class: "informacja-przyciski" }, przyciskiDzwieku)
       );
     }
-    pasekWyniku.append(nastepne);
+    informacjaPrzed();
 
-    const limitMs = sesja.limit * 1000;
     let zostalo = limitMs;
-    const czasPasek = el("div", { class: "czas-pasek" });
-    const czasTor = el("div", { class: "czas-tor", "aria-hidden": "true" }, czasPasek);
-
-    function pokazCzas() {
-      const sekundy = Math.ceil(zostalo / 1000);
-      czasPasek.style.transform = `scaleX(${zostalo / limitMs})`;
-      czasLiczba.textContent = `${sekundy} s`;
-      czasTor.classList.toggle("koncowka", sekundy <= KONCOWKA);
-      czasLiczba.classList.toggle("koncowka", sekundy <= KONCOWKA);
-    }
-
-    pokazCzas();
-    panel.replaceChildren(pasek, czasTor, scena, odpowiedzi, pasekWyniku);
+    czas.ustaw(zostalo, limitMs);
+    kontener.replaceChildren(gora, pytanie, scena, odpowiedzi, informacja);
 
     function grajWzorzec(zPytaniem) {
       audio.ucisz();
-      audio.zagrajDzwiek(dane.dzwiek.wzorzec_midi);
+      audio.zagrajDzwiek(dane.dzwiek.wzorzec_midi, dane.a4);
       if (zPytaniem) audio.zagrajDzwiek(p.midi, dane.a4, audio.teraz() + OPOZNIENIE_DZWIEKU);
     }
 
-    function odpowiedz(w, kliknieteMiejsce, koniecCzasu = false) {
+    function odpowiedz(w, kliknieteMiejsce, koniecCzasu = false, zrodlo = null) {
       if (!sesja || sesja.odpowiedziano || ekran !== "pytanie") return;
       zatrzymajCzas();
       sesja.odpowiedziano = true;
-      sesja.czas += (limitMs - zostalo) / 1000;
+      const czasMs = limitMs - zostalo;
+      sesja.czas += czasMs / 1000;
       sesja.ochronaDo = koniecCzasu ? performance.now() + OCHRONA_MS : 0;
-      panel.setAttribute("data-stan", "odpowiedziano");
       const dobrze = sprawdz(p, w);
+      sesja.seria = dobrze ? sesja.seria + 1 : 0;
+      sesja.najdluzszaSeria = Math.max(sesja.najdluzszaSeria, sesja.seria);
       sesja.odpowiedzi.push({ pytanie: p, dobrze });
       if (dobrze) sesja.wynik += 1;
-      wynikEl.textContent = `Wynik: ${sesja.wynik}`;
+      const punkty = postep.zglosOdpowiedz({
+        umiejetnosc: kluczUmiejetnosci(p, dane),
+        dobrze,
+        czasMs,
+        trudnosc,
+        seria: sesja.seria,
+        zrodlo: "quiz",
+      });
+      sesja.punkty += punkty;
 
       for (const [klasa, b] of przyciskiOdp) {
         b.disabled = true;
@@ -277,42 +237,60 @@ export function zbudujQuizy(panel, dane) {
         else if (klasa === w) b.classList.add("bledna");
       }
       gryf.zablokuj(true);
+      if (!nutaWPytaniu) blokPieciolinii.replaceChildren(rysujPieciolinie({ nuty: [nuta], nazwa, kolory }));
+      gryf.ustawKropke(miejsce, "dobrze", nazwa.length <= 3 ? nazwa : null);
+      gryf.blysk(miejsce);
+      if (p.rodzaj === "progi" && !dobrze && kliknieteMiejsce) gryf.zaznacz(kliknieteMiejsce, "zle");
 
-      // Pokaż, jak jest naprawdę.
-      if (!nutaWPytaniu) blokPieciolinii.replaceChildren(rysujPieciolinie({ nuty: [nuta], nazwa }));
-      gryf.ustawKropke(miejsce, "dobrze");
-      if (sesja.rodzaj === "progi" && !dobrze && kliknieteMiejsce) gryf.zaznacz(kliknieteMiejsce, "zle");
+      // Liczniki u góry.
+      licznikPunktow.lastChild.textContent = String(sesja.punkty);
+      const m = mnoznikSerii(sesja.seria);
+      mnoznik.hidden = m === 1;
+      mnoznik.textContent = `×${m}`;
+      if (dobrze && (sesja.seria === 5 || sesja.seria === 10)) {
+        mnoznik.classList.remove("pojawia");
+        void mnoznik.offsetWidth;
+        mnoznik.classList.add("pojawia");
+        dzwiekUI("seria");
+      } else dzwiekUI(dobrze ? "dobrze" : "zle");
+      kropki.children[sesja.nr].className = dobrze ? "dobrze" : "zle";
+      if (dobrze) plusPunkty(punkty, zrodlo || (kliknieteMiejsce ? blokGryfu : licznikPunktow));
 
-      const dopisek = sesja.rodzaj === "progi" ? `, próg ${p.prog}` : "";
-      komunikat.replaceChildren(
-        ikona(dobrze),
-        el("span", { class: dobrze ? "tekst-dobrze" : "tekst-zle" }, dobrze ? "Dobrze" : `${koniecCzasu ? "Czas minął:" : "To było"} ${nazwa}${dopisek}`)
+      const dopisek = p.rodzaj === "progi" ? `, próg ${p.prog}` : "";
+      const pochwaly = ["Dobrze!", "Świetnie!", "Tak jest!", "Brawo!", "Pięknie!"];
+      informacja.className = `informacja ${dobrze ? "dobrze" : "zle"}`;
+      informacja.replaceChildren(
+        rysujGryfka({ nastroj: dobrze ? "radosc" : "zacheta", rozmiar: 56 }),
+        el(
+          "div",
+          { class: "teksty" },
+          el("strong", {}, dobrze ? pochwaly[sesja.wynik % pochwaly.length] : koniecCzasu ? "Czas minął" : "Prawie"),
+          el("span", {}, dobrze ? `+${punkty} pkt${dopisek ? ` (${nazwa}${dopisek})` : ""}` : `To było ${nazwa}${dopisek}`)
+        ),
+        el("div", { class: "informacja-przyciski" }, przyciskiDzwieku, nastepne)
       );
-      komunikat.classList.toggle("dobrze", dobrze);
-      komunikat.classList.toggle("zle", !dobrze);
-      nastepne.hidden = false;
-      nastepne.focus();
+      nastepne.focus({ preventScroll: true });
 
       audio.ucisz();
       audio.zagrajDzwiek(p.midi, dane.a4);
     }
 
-    if (sesja.rodzaj === "dzwiek") grajWzorzec(true);
+    if (p.rodzaj === "dzwiek") grajWzorzec(true);
 
     // W quizie ze słuchu czas rusza dopiero wtedy, gdy zabrzmi pytany dźwięk.
-    let zwloka = sesja.rodzaj === "dzwiek" ? OPOZNIENIE_DZWIEKU * 1000 : 0;
+    let zwloka = p.rodzaj === "dzwiek" ? OPOZNIENIE_DZWIEKU * 1000 : 0;
     let ostatnio = performance.now();
     odliczanie = setInterval(() => {
       const teraz = performance.now();
       const uplynelo = teraz - ostatnio;
-      const widoczne = !document.hidden && !panel.hidden;
+      const widoczne = !document.hidden && kontener.isConnected && !kontener.closest("[hidden]");
       ostatnio = teraz;
       if (zwloka > 0) {
         zwloka = odlicz(zwloka, uplynelo, widoczne);
         return;
       }
       zostalo = odlicz(zostalo, uplynelo, widoczne);
-      pokazCzas();
+      czas.ustaw(zostalo, limitMs);
       if (zostalo === 0) odpowiedz(null, null, true);
     }, 100);
   }
@@ -329,42 +307,69 @@ export function zbudujQuizy(panel, dane) {
 
   function pokazKoniec() {
     ekran = "koniec";
+    zatrzymajCzas();
     audio.ucisz();
-    panel.removeAttribute("data-quiz");
-    panel.removeAttribute("data-stan");
-    const { rodzaj, poziom, wynik, czas } = sesja;
-    wyniki = zaktualizujNajlepszy(wyniki, rodzaj, poziom, sesja.limit, { wynik, czas });
-    zapisz(KLUCZ_WYNIKOW, wyniki);
+    const { wynik, czas, punkty } = sesja;
+    const idRekordu = opcje.idRekordu || kluczWyniku(opcje.rodzaj, trudnosc);
+    const { premia, nagrody } = postep.zglosUkonczenie({ rodzaj: "quiz", id: idRekordu, trudnosc, wynik, maks: DLUGOSC_RUNDY, czas: Math.round(czas), punkty });
+    const rekord = nagrody.some((n) => n.rodzaj === "rekord" && !n.pierwszy);
+    const nastroj = wynik === DLUGOSC_RUNDY ? "swieto" : wynik >= 7 ? "radosc" : "zacheta";
+    const naglowek = wynik === DLUGOSC_RUNDY ? "Bez jednego błędu!" : wynik >= 7 ? "Bardzo dobrze!" : wynik >= 4 ? "Dobra robota, ćwicz dalej" : "Każda runda uczy. Jeszcze raz?";
     const powtorka = listaDoPowtorki(sesja.odpowiedzi, dane);
-    const najlepszy = opisWyniku(wyniki[kluczWyniku(rodzaj, poziom, sesja.limit)]);
-    const przyciski = [
-      el("button", { type: "button", class: "glowny duzy", onclick: () => startRundy(rodzaj, poziom) }, "Jeszcze raz"),
-    ];
-    if (czyWyzej(wynik, poziom)) {
-      przyciski.push(el("button", { type: "button", class: "duzy", onclick: () => startRundy(rodzaj, poziom + 1) }, "Wyżej"));
+    const przyciski = [el("button", { type: "button", class: "glowny duzy", onclick: start }, ikona("powtorka"), "Jeszcze raz")];
+    if (opcje.naTrudniej && wynik >= 9 && trudnosc !== "trudny") {
+      przyciski.push(el("button", { type: "button", class: "duzy", onclick: opcje.naTrudniej }, "Trudniej"));
     }
-    przyciski.push(el("button", { type: "button", class: "duzy", onclick: pokazWybor }, "Wybór quizu"));
-    panel.replaceChildren(
+    przyciski.push(el("button", { type: "button", class: "duzy", onclick: zamknij }, "Gotowe"));
+    kontener.className = "quiz";
+    kontener.replaceChildren(
       el(
         "section",
-        { class: "karta koniec", "aria-labelledby": "koniec-tytul" },
-        el("h2", { id: "koniec-tytul" }, `${quiz(rodzaj).tytul} Poziom ${poziom}: koniec rundy`),
-        el("p", { class: "wynik-duzy" }, `${wynik} z ${DLUGOSC_RUNDY}`),
-        el("p", {}, `Czas wszystkich odpowiedzi: ${Math.round(czas)} s`),
-        el("p", {}, `Najlepszy wynik na tym poziomie (${sesja.limit} s na odpowiedź): ${najlepszy}`),
-        el("p", {}, powtorka.length > 0 ? `Do powtórzenia: ${powtorka.join(", ")}` : "Bez błędów. Świetnie!"),
+        { class: "podsumowanie", "aria-labelledby": "koniec-tytul" },
+        rysujGryfka({ nastroj, rozmiar: 132 }),
+        el("h2", { id: "koniec-tytul" }, naglowek),
+        el("p", { class: "wynik-duzy" }, `${wynik}/${DLUGOSC_RUNDY}`),
+        pasekPostepu((100 * wynik) / DLUGOSC_RUNDY, "Dobre odpowiedzi"),
+        el(
+          "div",
+          { class: "statystyki" },
+          el("div", { class: "statystyka" }, el("strong", {}, `+${punkty + premia}`), el("span", {}, premia ? `punktów, ${premia} za ukończenie` : "punktów")),
+          el("div", { class: "statystyka" }, el("strong", {}, `${Math.round(czas)} s`), el("span", {}, "czas odpowiedzi")),
+          el("div", { class: "statystyka" }, el("strong", {}, String(sesja.najdluzszaSeria)), el("span", {}, "najdłuższa seria"))
+        ),
+        rekord ? el("p", { class: "ostrzezenie" }, "Nowy rekord na tym poziomie!") : null,
+        powtorka.length > 0
+          ? el("div", { class: "sekcja" }, el("p", { class: "cichy-tekst" }, "Do powtórzenia:"), el("div", { class: "do-powtorki" }, powtorka.map((n) => el("span", { class: "nuta-chip" }, n))))
+          : null,
         el("div", { class: "rzad" }, przyciski)
       )
     );
-    panel.querySelector("button").focus();
+    if (rekord || wynik === DLUGOSC_RUNDY) konfetti();
+    kontener.querySelector("button").focus({ preventScroll: true });
   }
 
-  document.addEventListener("keydown", (e) => {
+  function zamknij() {
+    zakoncz();
+    if (opcje.naZamkniecie) opcje.naZamkniecie();
+  }
+
+  function zakoncz() {
+    document.body.classList.remove("w-rundzie");
+    zatrzymajCzas();
+    audio.ucisz();
+    sprzatnij();
+    sesja = null;
+  }
+
+  const klawisze = (e) => {
     if (e.key !== "Enter" || e.repeat || e.defaultPrevented) return;
-    if (panel.hidden || ekran !== "pytanie" || !sesja || !sesja.odpowiedziano) return;
+    if (!kontener.isConnected || ekran !== "pytanie" || !sesja || !sesja.odpowiedziano) return;
     e.preventDefault();
     nastepnePytanie();
-  });
+  };
+  document.addEventListener("keydown", klawisze);
+  sprzatnij = () => document.removeEventListener("keydown", klawisze);
 
-  pokazWybor();
+  start();
+  return { zakoncz };
 }

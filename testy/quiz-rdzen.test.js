@@ -54,3 +54,18 @@ test("sprawdzanie odpowiedzi bez zmian", () => {
   assert.equal(sprawdz({ rodzaj: "progi", struna: 2, prog: 1 }, { struna: 2, prog: 1 }), true);
   assert.equal(sprawdz({ rodzaj: "progi", struna: 2, prog: 1 }, null), false);
 });
+
+test("powtórka: pytania z zaległych umiejętności, poziom pokrywa wszystkie", async () => {
+  const { rundaPowtorki } = await import("../quiz-rdzen.js");
+  const klucze = ["miejsce:6-8", "nuta:8:krzyzyk", "sluch:4"];
+  const { trudnosc, pytania } = rundaPowtorki(klucze, "latwy", dane, rng(3));
+  assert.equal(pytania.length, DLUGOSC_RUNDY);
+  assert.equal(trudnosc, "trudny");
+  const wylosowane = pytania.map((p) => kluczUmiejetnosci(p, dane));
+  for (const k of klucze) assert.ok(wylosowane.includes(k), k);
+  assert.equal(pytania.find((p) => kluczUmiejetnosci(p, dane) === "sluch:4").rodzaj, "dzwiek");
+  const r2 = rundaPowtorki([], "latwy", dane, rng(4));
+  assert.equal(r2.trudnosc, "latwy");
+  assert.equal(r2.pytania.length, DLUGOSC_RUNDY);
+  assert.ok(new Set(r2.pytania.map((p) => p.rodzaj)).size >= 2);
+});

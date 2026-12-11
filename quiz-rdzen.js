@@ -148,3 +148,70 @@ export function kluczWyniku(rodzaj, trudnosc) {
 export function opisWyniku(w) {
   return poprawnyWynik(w) ? `${w.wynik} z ${DLUGOSC_RUNDY}, ${Math.round(w.czas)} s` : "";
 }
+
+const KOLEJNOSC_TRUDNOSCI = ["latwy", "sredni", "trudny"];
+const trudniejszy = (a, b) => (KOLEJNOSC_TRUDNOSCI.indexOf(a) >= KOLEJNOSC_TRUDNOSCI.indexOf(b) ? a : b);
+
+function trudnoscMiejsca(m) {
+  if (m.prog > 5) return "trudny";
+  if (m.prog > 3 || m.nazwa_b !== null) return "sredni";
+  return "latwy";
+}
+
+// Pytanie dla klucza umiejętności albo null (np. klucze z ćwiczeń z mikrofonem).
+function pytanieZKlucza(klucz, dane) {
+  const [rodzaj, a, b] = klucz.split(":");
+  if (rodzaj === "miejsce") {
+    const [s, pr] = a.split("-").map(Number);
+    const m = dane.miejsca.find((x) => x.struna === s && x.prog === pr);
+    return m ? { p: { rodzaj: "nazwa", struna: m.struna, prog: m.prog, midi: m.midi, klasa: m.klasa, zapis: "krzyzyk" }, t: trudnoscMiejsca(m) } : null;
+  }
+  if (rodzaj === "nuta") {
+    const pozycja = Number(a);
+    const znak = b === "-" ? null : b;
+    for (const m of dane.miejsca) {
+      const zapis = m.pieciolinia.pozycja === pozycja && m.pieciolinia.znak === znak ? "krzyzyk" : m.pieciolinia_b && m.pieciolinia_b.pozycja === pozycja && m.pieciolinia_b.znak === znak ? "bemol" : null;
+      if (zapis) return { p: { rodzaj: "nutka", struna: m.struna, prog: m.prog, midi: m.midi, klasa: m.klasa, zapis }, t: trudnoscMiejsca(m) };
+    }
+    return null;
+  }
+  if (rodzaj === "sluch") {
+    const q = dane.dzwiek.pytania.find((x) => x.klasa === Number(a));
+    if (!q) return null;
+    const t = klasySluchu("latwy").includes(q.klasa) ? "latwy" : klasySluchu("sredni").includes(q.klasa) ? "sredni" : "trudny";
+    return { p: { rodzaj: "dzwiek", struna: q.struna, prog: q.prog, midi: q.midi, klasa: q.klasa, zapis: "krzyzyk" }, t };
+  }
+  return null;
+}
+
+// Runda powtórki: zaległe umiejętności (klucze) + dopełnienie losowe. Poziom rośnie, jeśli pytania tego wymagają.
+export function rundaPowtorki(klucze, trudnoscProfilu, dane, rng, waga = () => 1) {
+  let trudnosc = sprawdzTrudnosc(trudnoscProfilu);
+  const wybrane = [];
+  const znane = new Set();
+  for (const k of klucze) {
+    if (wybrane.length >= DLUGOSC_RUNDY) break;
+    const w = pytanieZKlucza(k, dane);
+    if (!w || znane.has(k)) continue;
+    znane.add(k);
+    wybrane.push(w.p);
+    trudnosc = trudniejszy(trudnosc, w.t);
+  }
+  let proby = 0;
+  while (wybrane.length < DLUGOSC_RUNDY && proby < 50) {
+    proby++;
+    const rodzaj = RODZAJE[Math.min(RODZAJE.length - 1, Math.floor(rng() * RODZAJE.length))];
+    for (const p of losujRunde(rodzaj, trudnosc, dane, rng, waga)) {
+      const k = kluczUmiejetnosci(p, dane);
+      if (znane.has(k)) continue;
+      znane.add(k);
+      wybrane.push(p);
+      break;
+    }
+  }
+  for (let i = wybrane.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(rng() * (i + 1)));
+    [wybrane[i], wybrane[j]] = [wybrane[j], wybrane[i]];
+  }
+  return { trudnosc, pytania: wybrane.map((p) => ({ ...p, trudnosc })) };
+}
