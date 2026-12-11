@@ -1,0 +1,262 @@
+// Test całej aplikacji w prawdziwej przeglądarce (Playwright + Chromium).
+// Uruchom: npm run przegladarka. Nie wchodzi do `npm test`, bo potrzebuje przeglądarki.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile, mkdtemp, writeFile } from "node:fs/promises";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const KORZEN = join(dirname(fileURLToPath(import.meta.url)), "..");
+const TYPY = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
+};
+const TELEFON = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const KOMPUTER = { viewport: { width: 1280, height: 860 } };
+
+let serwer;
+let adres;
+let przegladarka;
+
+test.before(async () => {
+  serwer = createServer(async (zad, odp) => {
+    const sciezka = decodeURIComponent(new URL(zad.url, "http://x").pathname);
+    const plik = join(KORZEN, sciezka === "/" ? "index.html" : sciezka);
+    if (!plik.startsWith(KORZEN)) return odp.writeHead(403).end();
+    try {
+      const tresc = await readFile(plik);
+      odp.writeHead(200, { "content-type": TYPY[extname(plik)] || "application/octet-stream" }).end(tresc);
+    } catch {
+      odp.writeHead(404).end();
+    }
+  });
+  await new Promise((r) => serwer.listen(0, "127.0.0.1", r));
+  adres = `http://127.0.0.1:${serwer.address().port}/`;
+  przegladarka = await chromium.launch();
+});
+
+test.after(async () => {
+  await przegladarka?.close();
+  serwer?.close();
+});
+
+// Nowa karta z licznikiem błędów: konsola, wyjątki strony i naruszenia CSP.
+async function nowaKarta(urzadzenie, { przedStartem } = {}) {
+  const kontekst = await przegladarka.newContext({ ...urzadzenie, serviceWorkers: "block", acceptDownloads: true });
+  const strona = await kontekst.newPage();
+  const bledy = [];
+  strona.on("console", (m) => {
+    if (m.type() === "error") bledy.push(`konsola: ${m.text()}`);
+  });
+  strona.on("pageerror", (e) => bledy.push(`wyjątek: ${e.message}`));
+  await strona.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP: ${e.violatedDirective} ${e.blockedURI}`));
+  });
+  if (przedStartem) await strona.addInitScript(przedStartem);
+  return { kontekst, strona, bledy };
+}
+
+const dokument = (strona) => strona.evaluate(() => JSON.parse(localStorage.getItem("gryf.dane")));
+const aktywny = (d) => d.profile[d.aktywny];
+
+async function przywitaj(strona, imie) {
+  const okno = strona.locator("dialog[open]");
+  await okno.waitFor();
+  assert.match(await okno.textContent(), /Jestem Gryfek/);
+  await strona.fill("#imie-nowe", imie);
+  await okno.locator("button.glowny").click();
+  await okno.waitFor({ state: "detached" }).catch(() => okno.waitFor({ state: "hidden" }));
+}
+
+// Poprawna odpowiedź w quizie „nazwa” na poziomie łatwym, odczytana z opisu kropki na gryfie.
+const PUSTE_STRUNY = { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 };
+const NAZWY = { 0: "c", 2: "d", 4: "e", 5: "f", 7: "g", 9: "a", 11: "h" };
+async function poprawnaNazwa(strona) {
+  const opis = await strona.locator("g:has(> .kropka-neutralna)").getAttribute("aria-label");
+  const [, struna, prog] = opis.match(/struna (\d), próg (\d+)/);
+  return NAZWY[(PUSTE_STRUNY[struna] + Number(prog)) % 12];
+}
+
+// Gra całą rundę: odpowiada kolejnymi przyciskami, za trzecim razem podwójnym kliknięciem.
+// Z { bezBledow: true } (tylko „nazwa” łatwy) zawsze wybiera dobrą odpowiedź.
+async function zagrajRunde(strona, rodzaj = "nazwa", trudnosc = "latwy", { bezBledow = false } = {}) {
+  await strona.goto(`${adres}#cwicz/quiz/${rodzaj}/${trudnosc}`);
+  await strona.locator(".odpowiedz").first().waitFor();
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), true, "runda zajmuje cały ekran");
+  let toastyWRundzie = 0;
+  for (let i = 0; i < 10; i++) {
+    const przyciski = strona.locator(".odpowiedz:not([disabled])");
+    await przyciski.first().waitFor();
+    const n = await przyciski.count();
+    if (bezBledow) await przyciski.getByText(await poprawnaNazwa(strona), { exact: true }).click();
+    else if (i % 3 === 2) await przyciski.nth(i % n).dblclick();
+    else await przyciski.nth(i % n).click();
+    toastyWRundzie += await strona.locator(".toast").count();
+    await strona.locator(".informacja button.glowny").click();
+  }
+  await strona.getByText(/\d+\/10/).first().waitFor();
+  return { toastyWRundzie };
+}
+
+test("pierwsze uruchomienie, runda na telefonie i punkty na Start oraz w Postępach", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  assert.equal(aktywny(await dokument(strona)).imie, "Ola");
+
+  const { toastyWRundzie } = await zagrajRunde(strona);
+  assert.equal(toastyWRundzie, 0, "nagrody nie zasłaniają pytań w trakcie rundy");
+  const p = aktywny(await dokument(strona));
+  assert.equal(p.dni[Object.keys(p.dni)[0]].odpowiedzi, 10, "podwójne kliknięcie liczy się raz");
+  assert.ok(p.punkty >= 20, "jest premia za ukończenie rundy");
+  assert.ok(p.rekordy["nazwa.latwy"], "rekord zapisany pod poziomem łatwym");
+
+  await strona.getByRole("button", { name: "Gotowe" }).click();
+  await strona.goto(`${adres}#start`);
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), false, "po rundzie wraca nawigacja");
+  assert.match(await strona.locator("#pasek-chipy .chip-punkty").textContent(), new RegExp(`\\b${p.punkty}\\b`));
+
+  await strona.goto(`${adres}#postepy`);
+  await strona.getByRole("heading", { name: "Postępy: Ola" }).waitFor();
+  assert.match(await strona.locator("#tresc").innerText(), new RegExp(`\\b${p.punkty}\\b`));
+
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("nagrody zdobyte w trakcie rundy pokazują się dopiero po niej", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await strona.goto(adres);
+  await przywitaj(strona, "Tymek");
+  // Wczoraj był drugi dzień serii, więc pierwsza odpowiedź dziś daje serię 3 dni i odznakę.
+  await strona.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem("gryf.dane"));
+    const wczoraj = new Date(Date.now() - 864e5);
+    const klucz = `${wczoraj.getFullYear()}-${String(wczoraj.getMonth() + 1).padStart(2, "0")}-${String(wczoraj.getDate()).padStart(2, "0")}`;
+    Object.assign(d.profile[d.aktywny].seria, { dlugosc: 2, najdluzsza: 2, ostatniDzien: klucz });
+    localStorage.setItem("gryf.dane", JSON.stringify(d));
+  });
+  await strona.reload();
+  const { toastyWRundzie } = await zagrajRunde(strona, "nazwa", "latwy", { bezBledow: true });
+  await strona.getByText("Bez jednego błędu!").waitFor();
+  assert.equal(aktywny(await dokument(strona)).seria.dlugosc, 3);
+  assert.equal(toastyWRundzie, 0, "nagrody nie zasłaniają pytań");
+  await strona.locator(".toast", { hasText: "Seria: 3 dni z rzędu" }).waitFor({ timeout: 2000 });
+  await strona.locator(".toast", { hasText: "Trzy dni z rzędu" }).waitFor({ timeout: 2000 });
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("dawne wyniki quizów są widoczne jako rekordy", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(KOMPUTER, {
+    przedStartem: () => {
+      if (!localStorage.getItem("gryf.dane")) localStorage.setItem("gryf.wyniki", JSON.stringify({ "nutka.4.10": { wynik: 9, czas: 30 } }));
+    },
+  });
+  await strona.goto(adres);
+  await przywitaj(strona, "Kuba");
+  const d = await dokument(strona);
+  assert.deepEqual(aktywny(d).rekordy["nutka.trudny"], { wynik: 9, czas: 30, punkty: 0 });
+  // Ćwicz pokazuje rekord przy wybranym poziomie.
+  await strona.goto(`${adres}#cwicz`);
+  await strona.getByRole("button", { name: /trudniejszy/i }).first().click();
+  await strona.getByText("Rekord: 9 z 10, 30 s").first().waitFor();
+  // Postępy pokazują rekordy wszystkich poziomów.
+  await strona.goto(`${adres}#postepy`);
+  await strona.locator(".rekord-poziomu.jest", { hasText: "9/10" }).first().waitFor();
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("runda na komputerze, kopia do pliku i wczytanie jej z powrotem", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(KOMPUTER);
+  await strona.goto(adres);
+  await przywitaj(strona, "Ala");
+  await zagrajRunde(strona, "nutka", "sredni");
+  const przed = aktywny(await dokument(strona));
+  assert.ok(przed.rekordy["nutka.sredni"]);
+
+  await strona.goto(`${adres}#postepy`);
+  const [pobranie] = await Promise.all([strona.waitForEvent("download"), strona.getByRole("button", { name: "Zapisz kopię" }).click()]);
+  const katalog = await mkdtemp(join(tmpdir(), "gryf-"));
+  const plik = join(katalog, pobranie.suggestedFilename());
+  await pobranie.saveAs(plik);
+  assert.match(pobranie.suggestedFilename(), /^gryf-kopia-ala-\d{4}-\d{2}-\d{2}\.json$/);
+
+  // Wyzeruj punkty, potem wczytaj kopię.
+  await strona.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem("gryf.dane"));
+    d.profile[d.aktywny].punkty = 0;
+    localStorage.setItem("gryf.dane", JSON.stringify(d));
+  });
+  await strona.reload();
+  await strona.locator("#pasek-chipy .chip-punkty").filter({ hasText: /\b0\b/ }).waitFor();
+  await strona.locator('input[type="file"]').setInputFiles(plik);
+  await strona.locator("dialog[open]").getByRole("button", { name: "Wczytaj" }).click();
+  await strona.getByText("Kopia wczytana").waitFor();
+  assert.equal(aktywny(await dokument(strona)).punkty, przed.punkty);
+
+  // Zły plik: komunikat, postępy bez zmian.
+  const zly = join(katalog, "zly.json");
+  await writeFile(zly, "to nie jest kopia");
+  await strona.locator('input[type="file"]').setInputFiles(zly);
+  await strona.locator("dialog[open]").getByRole("button", { name: "Wczytaj" }).click();
+  await strona.getByText("Nie wczytano kopii").waitFor();
+  assert.equal(aktywny(await dokument(strona)).punkty, przed.punkty);
+
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("motyw Scena zmienia wygląd i zostaje po odświeżeniu", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await strona.goto(adres);
+  await przywitaj(strona, "Zosia");
+  await strona.goto(`${adres}#postepy`);
+  await strona.getByRole("group", { name: "Wygląd" }).getByRole("button", { name: "Scena" }).click();
+  const tlo = () => strona.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const ciemne = (kolor) => {
+    const [r, g, b] = kolor.match(/\d+/g).map(Number);
+    return r + g + b < 200;
+  };
+  assert.ok(ciemne(await tlo()), "Scena ma ciemne tło");
+  await strona.reload();
+  await strona.locator("#pasek-chipy .chip-punkty").waitFor();
+  assert.ok(ciemne(await tlo()), "Scena zostaje po odświeżeniu");
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("bez zapisu w przeglądarce aplikacja działa i uprzedza ucznia", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON, {
+    przedStartem: () => {
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new DOMException("zablokowane", "SecurityError");
+        },
+      });
+    },
+  });
+  await strona.goto(adres);
+  await przywitaj(strona, "Iga");
+  await strona.locator(".ostrzezenie").waitFor();
+  assert.match(await strona.locator(".ostrzezenie").textContent(), /nie pozwala zapisać/);
+  await zagrajRunde(strona);
+  await strona.goto(`${adres}#start`);
+  assert.notEqual((await strona.locator("#pasek-chipy .chip-punkty").textContent()).trim(), "0");
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});

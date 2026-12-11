@@ -147,7 +147,8 @@ export function ekranPostepy(dane, odswiezWszystko) {
     const r = ranga(p.punkty);
     const seria = seriaAktualna(p, dzis);
     const tydzien = Array.from({ length: 7 }, (_, i) => p.dni[dodajDni(dzis, -i)]).filter(Boolean);
-    const minuty = Math.round(tydzien.reduce((a, d) => a + d.ms, 0) / 60000);
+    const msTygodnia = tydzien.reduce((a, d) => a + d.ms, 0);
+    const minuty = Math.round(msTygodnia / 60000);
     const odpowiedzi = Object.values(p.dni).reduce((a, d) => a + d.odpowiedzi, 0);
     const dobre = Object.values(p.dni).reduce((a, d) => a + d.dobre, 0);
     const zdobyte = ODZNAKI.filter((o) => p.odznaki[o.id]).length;
@@ -162,7 +163,7 @@ export function ekranPostepy(dane, odswiezWszystko) {
         "div",
         { class: "statystyki" },
         el("div", { class: "statystyka" }, el("strong", {}, String(seria)), el("span", {}, `${slowoDni(seria)} z rzędu (rekord: ${p.seria.najdluzsza})`)),
-        el("div", { class: "statystyka" }, el("strong", {}, `${minuty} min`), el("span", {}, "nauki w 7 dni")),
+        el("div", { class: "statystyka" }, el("strong", {}, minuty === 0 && msTygodnia > 0 ? "<1 min" : `${minuty} min`), el("span", {}, "nauki w 7 dni")),
         el("div", { class: "statystyka" }, el("strong", {}, odpowiedzi ? `${Math.round((100 * dobre) / odpowiedzi)}%` : "–"), el("span", {}, `dobrych z ${odpowiedzi} odpowiedzi`))
       )
     );

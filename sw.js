@@ -1,5 +1,5 @@
 // Wygenerowane przez narzedzia/publikuj.mjs. Nie edytuj.
-const SKROT = "e16684b6b00ba5d3";
+const SKROT = "a4b639ba77f987ce";
 const PLIKI = ["app.js", "audio.js", "czcionki/OFL-Bricolage-Grotesque.txt", "czcionki/OFL-Nunito.txt", "czcionki/bricolage-latin-ext.woff2", "czcionki/bricolage-latin.woff2", "czcionki/nunito-latin-ext.woff2", "czcionki/nunito-latin.woff2", "dom.js", "dzwieki-ui.js", "dzwieki.json", "ekran.js", "ekrany/cwicz.js", "ekrany/narzedzia.js", "ekrany/postepy.js", "ekrany/start.js", "gryf.js", "ikony.js", "ikony/ikona-180.png", "ikony/ikona-192.png", "ikony/ikona-512.png", "index.html", "magazyn-rdzen.js", "magazyn.js", "manifest.webmanifest", "maskotka.js", "metronom-rdzen.js", "metronom-worker.js", "metronom.js", "pamiec.js", "pieciolinia-rdzen.js", "pieciolinia.js", "postep-rdzen.js", "postep.js", "poznaj.js", "quiz-rdzen.js", "quizy.js", "stroik-rdzen.js", "stroik.js", "struna.js", "style.css", "sw-rdzen.js", "telefon-rdzen.js", "telefon.js", "trudnosc-rdzen.js", "ui.js", "widok.js", "wysokosc.js", "zdarzenia.js", "znaki.js"];
 
 // Rachunki service workera bez przeglądarki: nazwy pamięci i wybór źródła odpowiedzi.

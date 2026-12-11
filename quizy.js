@@ -9,7 +9,7 @@ import { zbudujGryf } from "./gryf.js";
 import { ikona } from "./ikony.js";
 import { rysujGryfka } from "./maskotka.js";
 import { dzwiekUI } from "./dzwieki-ui.js";
-import { plusPunkty, konfetti, pasekPostepu } from "./ui.js";
+import { plusPunkty, konfetti, pasekPostepu, wstrzymajNagrody } from "./ui.js";
 import { POZIOMY } from "./trudnosc-rdzen.js";
 import { mnoznikSerii } from "./postep-rdzen.js";
 import {
@@ -88,6 +88,7 @@ export function uruchomQuiz(kontener, dane, opcje) {
 
   function start() {
     document.body.classList.add("w-rundzie");
+    wstrzymajNagrody(true);
     sesja = {
       pytania: nowePytania(),
       nr: 0,
@@ -346,6 +347,7 @@ export function uruchomQuiz(kontener, dane, opcje) {
     );
     if (rekord || wynik === DLUGOSC_RUNDY) konfetti();
     kontener.querySelector("button").focus({ preventScroll: true });
+    wstrzymajNagrody(false);
   }
 
   function zamknij() {
@@ -355,6 +357,7 @@ export function uruchomQuiz(kontener, dane, opcje) {
 
   function zakoncz() {
     document.body.classList.remove("w-rundzie");
+    wstrzymajNagrody(false);
     zatrzymajCzas();
     audio.ucisz();
     sprzatnij();

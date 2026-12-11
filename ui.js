@@ -104,9 +104,24 @@ export function opisNagrody(n) {
   return null;
 }
 
+// W trakcie rundy nagrody czekają, żeby nie zasłaniać pytania i licznika czasu.
+let wstrzymane = false;
+const czekajace = [];
+
+export function wstrzymajNagrody(tak) {
+  wstrzymane = Boolean(tak);
+  if (wstrzymane) return;
+  const doPokazania = czekajace.splice(0);
+  doPokazania.forEach((n, i) => setTimeout(() => pokazNagrode(n), i * 450));
+}
+
 export function pokazNagrode(n) {
   const opis = opisNagrody(n);
   if (!opis) return;
+  if (wstrzymane) {
+    czekajace.push(n);
+    return;
+  }
   toast(opis);
   if (n.rodzaj === "odznaka" || n.rodzaj === "ranga" || n.rodzaj === "cel") {
     dzwiekUI("nagroda");
