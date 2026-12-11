@@ -336,3 +336,33 @@ test("mikrofon: brak zgody daje czytelny komunikat", async () => {
   assert.equal(await strona.evaluate(async () => (await import("/mikrofon.js")).aktywny()), false);
   await kontekst.close();
 });
+
+test("Zagraj nutę: cała runda z mikrofonem grającym gamę, punkty i rekord zapisane, mikrofon wyłączony", async () => {
+  const katalog = await mkdtemp(join(tmpdir(), "gryf-gama-"));
+  const wav = join(katalog, "gama.wav");
+  zapiszWav(wav, sklej(cisza(0.2), ...[48, 50, 52, 53, 55, 57, 59].map((m) => szarpniecie(m, { sekundy: 0.6 })), cisza(0.2)), 44100);
+  const b = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${wav}`] });
+  const kontekst = await b.newContext({ ...TELEFON, serviceWorkers: "block", permissions: ["microphone"] });
+  const strona = await kontekst.newPage();
+  const bledy = [];
+  strona.on("pageerror", (e) => bledy.push(e.message));
+  strona.on("console", (m) => m.type() === "error" && bledy.push(m.text()));
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz`);
+  await strona.getByRole("link", { name: /Zagraj nutę/ }).click();
+  await strona.getByRole("button", { name: /Włącz mikrofon/ }).click();
+  await strona.locator(".sluchanie").waitFor();
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), true);
+  await strona.locator("#graj-koniec").waitFor({ timeout: 120000 });
+  const p = aktywny(await dokument(strona));
+  assert.equal(p.dni[Object.keys(p.dni)[0]].odpowiedzi, 10, "każde zadanie zgłoszone raz");
+  assert.ok(p.rekordy["graj.latwy"]);
+  assert.equal(await strona.evaluate(() => document.documentElement.dataset.mikrofon), "wylaczony");
+  assert.equal(await strona.locator("text=null").count(), 0);
+  await strona.getByRole("button", { name: "Gotowe" }).click();
+  await strona.locator("#ekran-cwicz .siatka-kafli").first().waitFor();
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), false);
+  assert.deepEqual(bledy, []);
+  await b.close();
+});

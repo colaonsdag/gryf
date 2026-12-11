@@ -714,6 +714,7 @@ input[type="checkbox"] {
 [data-odcien="powtorka"] { --tlo-kafla: #fff1cc; --kolor-kafla: #8a5a00; }
 [data-odcien="poznaj"] { --tlo-kafla: #fde6ee; --kolor-kafla: #b0306c; }
 [data-odcien="narzedzie"] { --tlo-kafla: #e6ebf3; --kolor-kafla: #33415f; }
+[data-odcien="graj"] { --tlo-kafla: #e2f3f2; --kolor-kafla: #0f6e6a; }
 [data-motyw="scena"] [data-odcien] { --tlo-kafla: var(--powierzchnia-2); --kolor-kafla: var(--zloto); }
 
 .pasek-postepu {
@@ -2342,4 +2343,91 @@ dialog.okno .gryfek {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 10px;
+}
+
+/* ——— Ćwiczenia z mikrofonem ——— */
+.znaczek-beta {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--zloto-jasne);
+  color: var(--zloto-tekst);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.wstep-cwiczenia p {
+  max-width: 46ch;
+  margin-inline: auto;
+}
+
+.wskazowki {
+  display: grid;
+  gap: 6px;
+  max-width: 44ch;
+  margin: 4px auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.wskazowki li {
+  position: relative;
+  padding-left: 22px;
+}
+
+.wskazowki li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.55em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--zloto);
+}
+
+.sluchanie {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--r-sredni);
+  background: var(--powierzchnia);
+  box-shadow: var(--cien-1);
+}
+
+.sluchanie .ikona-ui {
+  color: var(--zloto-tekst);
+}
+
+.miernik {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--powierzchnia-2);
+  overflow: hidden;
+}
+
+.miernik-wypelnienie {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #5bb94b, var(--zloto));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 80ms linear;
+}
+
+.slysze-nuta {
+  min-width: 3.2em;
+  font-family: "Bricolage Grotesque", "Nunito", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .miernik-wypelnienie { transition: none; }
 }

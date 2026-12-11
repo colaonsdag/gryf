@@ -6,6 +6,7 @@ import { idz } from "../widok.js";
 import { ikona } from "../ikony.js";
 import { naglowekEkranu, kafel, wyborTrudnosci } from "../ui.js";
 import { QUIZY, quiz, uruchomQuiz } from "../quizy.js";
+import { uruchomGraj } from "./graj.js";
 import { zbudujPoznaj } from "../poznaj.js";
 import { rysujPieciolinie } from "../pieciolinia.js";
 import { zbudujGryf } from "../gryf.js";
@@ -29,6 +30,11 @@ function obrazek(rodzaj, dane) {
     if (rodzaj === "progi") gryf.zaznacz(miejsce(2, 3), "neutralna");
   }
   return ramka;
+}
+
+function rekordGraj(p, trudnosc) {
+  const r = p.rekordy[`graj.${trudnosc}`];
+  return r ? `Rekord: ${r.wynik}/10.` : "";
 }
 
 export function ekranCwicz(dane) {
@@ -86,6 +92,17 @@ export function ekranCwicz(dane) {
       el(
         "div",
         { class: "sekcja" },
+        el("h2", {}, "Graj na gitarze"),
+        el("p", { class: "cichy-tekst" }, "Aplikacja słucha gitary przez mikrofon i sprawdza, czy to ten dźwięk."),
+        el(
+          "div",
+          { class: "siatka-kafli" },
+          kafel({ tytul: "Zagraj nutę", opis: `Pokażę nutę i strunę, Ty ją zagrasz. ${rekordGraj(p, trudnosc)}`, nazwaIkony: "mikrofon", href: `#cwicz/graj/${trudnosc}`, odcien: "graj", znaczek: "beta" })
+        )
+      ),
+      el(
+        "div",
+        { class: "sekcja" },
         el("h2", {}, "Odkrywaj"),
         el(
           "div",
@@ -110,6 +127,13 @@ export function ekranCwicz(dane) {
     });
   }
 
+  function pokazGraj(trudnosc) {
+    zakonczRunde();
+    const kontener = el("div", { class: "quiz" });
+    element.replaceChildren(kontener);
+    runda = uruchomGraj(kontener, dane, { trudnosc, naZamkniecie: () => idz("cwicz") });
+  }
+
   function pokazPowtorke() {
     zakonczRunde();
     const p = postep.profil();
@@ -131,6 +155,9 @@ export function ekranCwicz(dane) {
       if (parametry[0] === "quiz" && quiz(parametry[1])) {
         this.tytul = quiz(parametry[1]).tytul;
         pokazQuiz(parametry[1], sprawdzTrudnosc(parametry[2] || postep.profil().ustawienia.trudnosc));
+      } else if (parametry[0] === "graj") {
+        this.tytul = "Zagraj nutę";
+        pokazGraj(sprawdzTrudnosc(parametry[1] || postep.profil().ustawienia.trudnosc));
       } else if (parametry[0] === "powtorka") {
         this.tytul = "Powtórka dnia";
         pokazPowtorke();

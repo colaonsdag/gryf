@@ -43,7 +43,7 @@ function ikonaWyniku(dobrze) {
   return ikona(dobrze ? "ptaszek" : "krzyzyk");
 }
 
-function pierscienCzasu() {
+export function pierscienCzasu() {
   const r = 23;
   const obwod = 2 * Math.PI * r;
   const luk = svg("circle", { class: "czas-luk", cx: 27, cy: 27, r, "stroke-dasharray": obwod, "stroke-dashoffset": 0 });
@@ -58,6 +58,15 @@ function pierscienCzasu() {
       blok.classList.toggle("koncowka", sekundy <= KONCOWKA);
     },
   };
+}
+
+// Kropki postępu rundy: wyniki[i] true/false dla zrobionych, „teraz” dla bieżącej.
+export function kropkiRundy(ile, nr, wyniki) {
+  return el(
+    "div",
+    { class: "kropki-rundy", "aria-label": `Zadanie ${nr + 1} z ${ile}`, role: "img" },
+    Array.from({ length: ile }, (_, i) => el("span", { class: wyniki[i] === true ? "dobrze" : wyniki[i] === false ? "zle" : i === nr ? "teraz" : "" }))
+  );
 }
 
 function kolorySesji(trudnosc) {
