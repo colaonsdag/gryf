@@ -8,6 +8,8 @@ import { naglowekEkranu, kafel, wyborTrudnosci } from "../ui.js";
 import { QUIZY, quiz, uruchomQuiz } from "../quizy.js";
 import { uruchomGraj, CWICZENIA_MIKROFONU } from "./graj.js";
 import { pokazSciezke } from "./sciezka.js";
+import { uruchomBlitz, idRekorduBlitz } from "./blitz.js";
+import { uruchomPojedynek } from "./pojedynek.js";
 import { zbudujPoznaj } from "../poznaj.js";
 import { rysujPieciolinie } from "../pieciolinia.js";
 import { zbudujGryf } from "../gryf.js";
@@ -31,6 +33,11 @@ function obrazek(rodzaj, dane) {
     if (rodzaj === "progi") gryf.zaznacz(miejsce(2, 3), "neutralna");
   }
   return ramka;
+}
+
+function rekordBlitz(p, trudnosc) {
+  const r = p.rekordy[idRekorduBlitz(trudnosc)];
+  return r ? `Rekord: ${r.wynik}.` : "";
 }
 
 function rekordGraj(p, rodzaj, trudnosc) {
@@ -93,6 +100,17 @@ export function ekranCwicz(dane) {
       el(
         "div",
         { class: "sekcja" },
+        el("h2", {}, "Gry na czas"),
+        el(
+          "div",
+          { class: "siatka-kafli" },
+          kafel({ tytul: "Blitz 60 s", opis: `Ile nut nazwiesz w minutę? ${rekordBlitz(p, trudnosc)}`, nazwaIkony: "piorun", href: `#cwicz/blitz/${trudnosc}`, odcien: "gra" }),
+          kafel({ tytul: "Pojedynek", opis: "Dwie osoby na jednym telefonie, na zmianę po 5 nut.", nazwaIkony: "tarcza", href: "#cwicz/pojedynek", odcien: "gra" })
+        )
+      ),
+      el(
+        "div",
+        { class: "sekcja" },
         el("h2", {}, "Graj na gitarze"),
         el("p", { class: "cichy-tekst" }, "Aplikacja słucha gitary przez mikrofon i sprawdza, czy to ten dźwięk."),
         el(
@@ -138,6 +156,13 @@ export function ekranCwicz(dane) {
     runda = uruchomGraj(kontener, dane, { rodzaj, trudnosc, naZamkniecie: () => idz("cwicz") });
   }
 
+  function pokazGre(uruchom, trudnosc) {
+    zakonczRunde();
+    const kontener = el("div", { class: "quiz" });
+    element.replaceChildren(kontener);
+    runda = uruchom(kontener, dane, { trudnosc, naZamkniecie: () => idz("cwicz") });
+  }
+
   function pokazPowtorke() {
     zakonczRunde();
     const p = postep.profil();
@@ -162,6 +187,12 @@ export function ekranCwicz(dane) {
       } else if (CWICZENIA_MIKROFONU[parametry[0]]) {
         this.tytul = CWICZENIA_MIKROFONU[parametry[0]].tytul;
         pokazGraj(parametry[0], sprawdzTrudnosc(parametry[1] || postep.profil().ustawienia.trudnosc));
+      } else if (parametry[0] === "blitz") {
+        this.tytul = "Blitz";
+        pokazGre(uruchomBlitz, sprawdzTrudnosc(parametry[1] || postep.profil().ustawienia.trudnosc));
+      } else if (parametry[0] === "pojedynek") {
+        this.tytul = "Pojedynek";
+        pokazGre(uruchomPojedynek, postep.profil().ustawienia.trudnosc);
       } else if (parametry[0] === "sciezka") {
         this.tytul = "Ścieżka";
         zakonczRunde();

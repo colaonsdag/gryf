@@ -493,3 +493,65 @@ test("Akademia: Boss rozdziału 1 pokonany bez błędu daje 3 gwiazdki i otwiera
   assert.deepEqual(bledy, []);
   await kontekst.close();
 });
+
+// ——— Gry na czas ———
+
+test("Blitz: kończy się po 60 s, zła odpowiedź zabiera czas, wynik zapisany jako rekord", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
+  await strona.clock.install();
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz/blitz/latwy`);
+  await strona.getByRole("button", { name: "Start" }).click();
+  await strona.clock.runFor(2200); // odliczanie 3, 2, 1
+  await strona.locator(".blitz .odpowiedz:not([disabled])").first().waitFor();
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), true);
+  // Sześć odpowiedzi: na gryfie zawsze dobra, na pięciolinii pierwszy przycisk (bywa dobry albo zły).
+  let bledne = 0;
+  let uplynelo = 0;
+  for (let i = 0; i < 6; i++) {
+    await strona.locator(".blitz .odpowiedz:not([disabled])").first().waitFor();
+    const naGryfie = (await strona.locator(".blitz [data-aktywny='tak']").getAttribute("class")).includes("gryf-ramka");
+    if (naGryfie) await strona.locator(".blitz .odpowiedz").getByText(await poprawnaNazwa(strona), { exact: true }).click();
+    else await strona.locator(".blitz .odpowiedz").first().click();
+    if (await strona.locator(".blitz .odpowiedz.bledna").count()) bledne += 1;
+    await strona.clock.runFor(1000);
+    uplynelo += 1000;
+  }
+  const sekundy = Number(await strona.locator(".blitz-sekundy").innerText());
+  const oczekiwane = Math.ceil((60000 - uplynelo - 2000 * bledne) / 1000);
+  assert.ok(Math.abs(sekundy - oczekiwane) <= 1, `pozostało ${sekundy} s, oczekiwane około ${oczekiwane} s (błędy: ${bledne})`);
+  await strona.clock.runFor(61000);
+  await strona.locator("#blitz-koniec").waitFor();
+  const r = aktywny(await dokument(strona)).rekordy["blitz.latwy"];
+  assert.equal(r && r.wynik, 6 - bledne, `rekord Blitza: ${JSON.stringify(r)}`);
+  assert.equal(await strona.evaluate(() => document.body.classList.contains("w-rundzie")), false);
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
+test("Pojedynek: 10 tur na zmianę, zwycięzca, gość nie trafia do profilu", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(KOMPUTER);
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#cwicz/pojedynek`);
+  assert.equal(await strona.locator("#gracz-1").inputValue(), "Ola");
+  await strona.fill("#gracz-2", "Kuba");
+  await strona.getByRole("button", { name: "Do boju" }).click();
+  const kolej = [];
+  for (let i = 0; i < 10; i++) {
+    kolej.push((await strona.locator("#kolej").innerText()).replace("Kolej: ", ""));
+    await strona.getByRole("button", { name: "Gram" }).click();
+    await strona.locator(".pojedynek .odpowiedz:not([disabled])").first().click();
+    await strona.locator(".pojedynek .informacja.dobrze, .pojedynek .informacja.zle").waitFor();
+    await strona.locator("#kolej, #pojedynek-koniec").first().waitFor();
+  }
+  assert.deepEqual(kolej, ["Ola", "Kuba", "Ola", "Kuba", "Ola", "Kuba", "Ola", "Kuba", "Ola", "Kuba"]);
+  assert.match(await strona.locator("#pojedynek-koniec").innerText(), /^(Remis!|Wygrywa (Ola|Kuba)!)$/);
+  const p = aktywny(await dokument(strona));
+  const dzien = Object.values(p.dni)[0];
+  assert.equal(dzien.odpowiedzi, 5, "do profilu trafia tylko 5 odpowiedzi gracza 1");
+  assert.ok(!JSON.stringify(p).includes("Kuba"), "imię gościa nie jest zapisane");
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});

@@ -715,6 +715,7 @@ input[type="checkbox"] {
 [data-odcien="poznaj"] { --tlo-kafla: #fde6ee; --kolor-kafla: #b0306c; }
 [data-odcien="narzedzie"] { --tlo-kafla: #e6ebf3; --kolor-kafla: #33415f; }
 [data-odcien="graj"] { --tlo-kafla: #e2f3f2; --kolor-kafla: #0f6e6a; }
+[data-odcien="gra"] { --tlo-kafla: #fde9df; --kolor-kafla: #b3471a; }
 [data-motyw="scena"] [data-odcien] { --tlo-kafla: var(--powierzchnia-2); --kolor-kafla: var(--zloto); }
 
 .pasek-postepu {
@@ -2927,6 +2928,191 @@ dialog.okno .gryfek {
 
 @media (prefers-reduced-motion: reduce) {
   .karta-kroku {
+    animation: none;
+  }
+}
+
+/* ——— Gry na czas: Blitz i Pojedynek ——— */
+
+.znak-gry {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 26px;
+  background: var(--plomien);
+  color: #fff;
+}
+
+.znak-gry .ikona-ui {
+  width: 46px;
+  height: 46px;
+}
+
+.wstep-gry p {
+  max-width: 52ch;
+}
+
+.wstep-gry .rekord {
+  color: var(--zloto-tekst);
+  font-weight: 800;
+}
+
+.ekran-odliczania {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 60vh;
+}
+
+.odliczanie-start {
+  font-family: var(--czcionka-tytul);
+  font-size: clamp(5rem, 4rem + 8vw, 9rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.odliczanie-start.puls {
+  animation: odliczanie 650ms ease-out;
+}
+
+@keyframes odliczanie {
+  from { opacity: 0; transform: scale(1.6); }
+  40% { opacity: 1; }
+  to { transform: scale(1); }
+}
+
+.blitz-czas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.blitz-pasek {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tlo-2);
+}
+
+.blitz-pasek span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--plomien), var(--zloto));
+  transform-origin: left;
+  transition: transform 100ms linear;
+}
+
+.blitz-sekundy {
+  min-width: 2.2ch;
+  font-family: var(--czcionka-tytul);
+  font-size: 1.4rem;
+  font-weight: 800;
+  text-align: right;
+}
+
+.blitz.koncowka .blitz-sekundy {
+  color: var(--zle);
+}
+
+.blitz-kara {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  color: var(--zle);
+  font-weight: 900;
+  opacity: 0;
+}
+
+.blitz-kara.widoczna {
+  animation: kara 900ms ease-out;
+}
+
+@keyframes kara {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(14px); }
+}
+
+.plansza-gry {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Część planszy, której pytanie nie dotyczy, cofa się, żeby oko od razu trafiało w pytanie. */
+.plansza-gry [data-aktywny="nie"] {
+  opacity: 0.45;
+}
+
+.tablica-pojedynku {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tablica-pojedynku .gracz {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 12px;
+  border-radius: var(--r-maly);
+  background: var(--powierzchnia);
+  box-shadow: inset 0 0 0 2px var(--linia);
+  font-weight: 800;
+}
+
+.tablica-pojedynku .imie {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablica-pojedynku strong {
+  font-family: var(--czcionka-tytul);
+  font-size: 1.2rem;
+}
+
+.gracz-1 { --kolor-gracza: var(--k7); }
+.gracz-2 { --kolor-gracza: var(--k10); }
+
+.tablica-pojedynku .gracz.teraz {
+  box-shadow: inset 0 0 0 3px var(--kolor-gracza);
+}
+
+.przekazanie {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 20px;
+  border-radius: var(--r-duzy);
+  background: var(--powierzchnia);
+  box-shadow: var(--cien-2);
+  text-align: center;
+}
+
+.przekazanie h2 {
+  color: var(--kolor-gracza);
+  font-size: clamp(2rem, 1.5rem + 3vw, 3rem);
+}
+
+.pola-graczy {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 360px);
+  text-align: left;
+}
+
+.statystyka.zwyciezca {
+  box-shadow: inset 0 0 0 3px var(--kolor-gracza);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odliczanie-start.puls,
+  .blitz-kara.widoczna {
     animation: none;
   }
 }
