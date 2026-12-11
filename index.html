@@ -4,28 +4,40 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e6edf0" media="(max-width: 600px)">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#eef1f6">
+<meta name="description" content="Gryf: nauka gryfu gitary i czytania nut. Quizy, ćwiczenia, stroik i metronom.">
 <meta name="apple-mobile-web-app-title" content="Gryf">
 <title>Gryf</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="ikony/ikona-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="ikony/ikona-180.png">
+<link rel="preload" href="czcionki/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="czcionki/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header class="glowa">
-  <h1 class="logo">Gryf</h1>
-  <nav class="zakladki" role="tablist" aria-label="Zakładki">
-    <a role="tab" id="zakl-metronom" href="#metronom" aria-controls="panel-metronom" aria-selected="false">Metronom <span class="gra" hidden>gra</span></a>
-    <a role="tab" id="zakl-stroik" href="#stroik" aria-controls="panel-stroik" aria-selected="false">Stroik</a>
-    <a role="tab" id="zakl-quizy" href="#quizy" aria-controls="panel-quizy" aria-selected="false">Quizy</a>
-    <a role="tab" id="zakl-gryf" href="#gryf" aria-controls="panel-gryf" aria-selected="false">Poznaj gryf</a>
-  </nav>
+<div class="aplikacja">
+<nav class="nawigacja" aria-label="Główne sekcje">
+  <a class="marka marka-boczna" href="#start" id="marka-boczna"><span class="dla-czytnika">Gryf, strona startowa</span></a>
+  <a href="#start" data-zakladka="start" id="zakl-start"><span class="ikona-miejsce" data-ikona="start"></span>Start</a>
+  <a href="#cwicz" data-zakladka="cwicz" id="zakl-cwicz"><span class="ikona-miejsce" data-ikona="cwicz"></span>Ćwicz</a>
+  <a href="#stroik" data-zakladka="narzedzia" id="zakl-metronom"><span class="ikona-miejsce" data-ikona="narzedzia"></span>Narzędzia <span class="gra" hidden>gra</span></a>
+  <a href="#postepy" data-zakladka="postepy" id="zakl-postepy"><span class="ikona-miejsce" data-ikona="postepy"></span>Postępy</a>
+</nav>
+<div class="tresc-obszar">
+<header class="gorny-pasek" id="gorny-pasek">
+  <a class="marka" href="#start" id="marka"><span class="dla-czytnika">Gryf, strona startowa</span></a>
+  <span class="pasek-odstep"></span>
+  <span id="pasek-chipy" class="rzad"></span>
 </header>
-<main>
-  <section role="tabpanel" id="panel-metronom" aria-labelledby="zakl-metronom" hidden>
+<main class="tresc" id="tresc">
+  <section class="ekran" id="ekran-metronom" aria-labelledby="tytul-metronom" hidden>
+    <h1 class="dla-czytnika" id="tytul-metronom">Metronom</h1>
+    <nav class="przelacznik-narzedzi" aria-label="Narzędzia">
+      <a href="#stroik"><svg class="ikona-ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V9"/><path d="M9 3 V8 A3 3 0 0 0 15 8 V3"/><path d="M12 11 V21"/><path d="M9 21 H15"/></svg>Stroik</a>
+      <a href="#metronom" aria-current="page"><svg class="ikona-ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21 L10.5 3 H13.5 L16 21 Z"/><path d="M7 21 H17"/><path d="M12 16 L17 6"/><path d="M9.5 12 H14.5"/></svg>Metronom</a>
+    </nav>
     <div class="dwie-kolumny">
       <div class="karta">
         <div class="tempo-duze">
@@ -74,9 +86,14 @@
         <label class="przelacznik"><input type="checkbox" id="akcent" checked> Akcent na pierwszym uderzeniu</label>
       </div>
     </div>
+  
   </section>
-
-  <section role="tabpanel" id="panel-stroik" aria-labelledby="zakl-stroik" hidden>
+  <section class="ekran" id="ekran-stroik" aria-labelledby="tytul-stroik" hidden>
+    <h1 class="dla-czytnika" id="tytul-stroik">Stroik</h1>
+    <nav class="przelacznik-narzedzi" aria-label="Narzędzia">
+      <a href="#stroik" aria-current="page"><svg class="ikona-ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V9"/><path d="M9 3 V8 A3 3 0 0 0 15 8 V3"/><path d="M12 11 V21"/><path d="M9 21 H15"/></svg>Stroik</a>
+      <a href="#metronom"><svg class="ikona-ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21 L10.5 3 H13.5 L16 21 Z"/><path d="M7 21 H17"/><path d="M12 16 L17 6"/><path d="M9.5 12 H14.5"/></svg>Metronom</a>
+    </nav>
     <div class="dwie-kolumny">
       <div class="karta">
         <div class="rzad">
@@ -103,11 +120,11 @@
         <p id="stroik-wszystkie" class="stroik-wszystkie" hidden>Wszystkie struny nastrojone</p>
       </div>
     </div>
+  
   </section>
-
-  <section role="tabpanel" id="panel-quizy" aria-labelledby="zakl-quizy" hidden></section>
-  <section role="tabpanel" id="panel-gryf" aria-labelledby="zakl-gryf" hidden></section>
 </main>
+</div>
+</div>
 <noscript>Ta aplikacja potrzebuje włączonego JavaScriptu.</noscript>
 </body>
 </html>
