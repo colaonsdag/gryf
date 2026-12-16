@@ -57,8 +57,9 @@ test("probkiZBajtow: bajty analizatora (128 = cisza) na próbki od -1 do 1", () 
 });
 
 test("uzupelnijBraki: dokłada tylko brakujące funkcje i niczego nie psuje w nowym środowisku", () => {
-  const swiat = { Object: { prototype: Object.prototype }, Array: { prototype: {} } };
+  const swiat = { Object: { prototype: Object.prototype }, Array: { prototype: {} }, Blob: { prototype: {} } };
   uzupelnijBraki(swiat);
+  assert.equal(typeof swiat.Blob.prototype.text, "function");
   assert.equal(typeof swiat.structuredClone, "function");
   assert.equal(typeof swiat.Object.hasOwn, "function");
   assert.equal(typeof swiat.Array.prototype.at, "function");

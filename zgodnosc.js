@@ -49,6 +49,16 @@ export function uzupelnijBraki(swiat = globalThis) {
     dolozJesliBrak(swiat[nazwa] && swiat[nazwa].prototype, "replaceChildren", zamienDzieci);
   }
 
+  // Blob.text (iOS 14, Chrome 76): wczytywanie kopii postępów z pliku.
+  dolozJesliBrak(swiat.Blob && swiat.Blob.prototype, "text", function () {
+    return new Promise((gotowe, blad) => {
+      const czytnik = new FileReader();
+      czytnik.onload = () => gotowe(czytnik.result);
+      czytnik.onerror = () => blad(czytnik.error);
+      czytnik.readAsText(this);
+    });
+  });
+
   // MediaQueryList (iOS 13): zamiast addEventListener("change") jest tylko addListener.
   const mql = swiat.MediaQueryList && swiat.MediaQueryList.prototype;
   if (mql && typeof mql.addEventListener !== "function" && typeof mql.addListener === "function") {

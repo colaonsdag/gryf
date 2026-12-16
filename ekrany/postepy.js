@@ -101,14 +101,19 @@ function mapaNut(profil, dane) {
 
 // W aplikacji na Androida link „download” nic nie robi (WebView nie pobiera plików),
 // więc zapis robi wtyczka aplikacji (android/.../GryfPliki.java). Zwraca true, gdy plik zapisano.
+let zapisWToku = false;
 async function pobierzPlik(nazwa, tekst) {
   const wtyczka = globalThis.Capacitor?.Plugins?.GryfPliki;
   if (wtyczka && typeof wtyczka.zapisz === "function") {
+    if (zapisWToku) return false; // podwójne stuknięcie: jeden zapis naraz
+    zapisWToku = true;
     try {
       await wtyczka.zapisz({ nazwa, tekst });
       return true;
     } catch {
       return false;
+    } finally {
+      zapisWToku = false;
     }
   }
   const url = URL.createObjectURL(new Blob([tekst], { type: "application/json" }));

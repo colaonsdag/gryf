@@ -24,6 +24,8 @@ export function udajStaryTelefon() {
   usun(Element.prototype, "replaceChildren");
   usun(Document.prototype, "replaceChildren");
   usun(DocumentFragment.prototype, "replaceChildren");
+  // iOS 14, Chrome 76: Blob.text (wczytywanie kopii z pliku)
+  usun(Blob.prototype, "text");
   // iOS 14: MediaQueryList ma tylko addListener/removeListener (EventTarget dopiero od iOS 14).
   if (window.MediaQueryList) {
     Object.defineProperty(MediaQueryList.prototype, "addEventListener", { value: undefined, configurable: true, writable: true });

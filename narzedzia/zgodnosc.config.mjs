@@ -1,7 +1,9 @@
 // Sprawdzanie zgodności ze starszymi telefonami: npm run zgodnosc.
 // Najstarsze wspierane: iPhone z iOS 13.4 (Safari 13.1) i Android z WebView/Chrome 80.
-// Składnia nie może być nowsza niż ES2021 (np. pola klas z ES2022 nie zadziałają na iOS 13/14),
-// a funkcje spoza tych przeglądarek muszą mieć zamiennik w zgodnosc.js albo sprawdzenie przed użyciem.
+// Składnia: ES2020 plus separatory liczb (1_000). Nowsze elementy (pola klas z ES2022, a także ??=, ||=, &&=
+// z ES2021) to błąd składni na iOS 13 / Chrome 80 i pusty ekran, dlatego parser jest na ES2021,
+// a ??=, ||=, &&= zabrania osobna reguła. Funkcje spoza tych przeglądarek muszą mieć zamiennik
+// w zgodnosc.js albo sprawdzenie przed użyciem.
 import compat from "eslint-plugin-compat";
 import globals from "globals";
 
@@ -29,6 +31,15 @@ export default [
         "navigator.storage",
       ],
     },
-    rules: { "compat/compat": "error" },
+    rules: {
+      "compat/compat": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "AssignmentExpression[operator=/^(\\?\\?|\\|\\||&&)=$/]",
+          message: "??=, ||= i &&= nie działają na iOS 13 i Chrome 80–84 (pusty ekran). Napisz x = x ?? y.",
+        },
+      ],
+    },
   },
 ];

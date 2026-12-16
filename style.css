@@ -1590,6 +1590,15 @@ input[type="checkbox"] {
   transition: transform 90ms ease-out, background 90ms;
 }
 
+/* Zapas dla przeglądarek bez aspect-ratio (iOS < 15, Chrome < 88): kółko trzyma kształt dzięki odstępowi. */
+@supports not (aspect-ratio: 1) {
+  .kolko::before {
+    content: "";
+    display: block;
+    padding-top: 100%;
+  }
+}
+
 .kolko.pierwsze {
   border-color: var(--atrament);
   border-width: 6px;

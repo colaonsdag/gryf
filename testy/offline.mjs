@@ -1,5 +1,6 @@
 // Test pracy bez internetu i aktualizacji (service worker), na adresie z podfolderem jak na GitHub Pages: http://127.0.0.2/gryf/
 // (adresy 127.x przeglądarka uznaje za bezpieczne, a aplikacja wyłącza service workera tylko na 127.0.0.1 i localhost).
+// Na macOS adres 127.0.0.2 trzeba najpierw włączyć: sudo ifconfig lo0 alias 127.0.0.2.
 // Uruchom: npm run offline (z GRYF_STARY_TELEFON=1 także na udawanym starszym telefonie).
 // Zwykły test przeglądarkowy wyłącza service workera; ten sprawdza go naprawdę.
 import { test } from "node:test";
@@ -101,9 +102,9 @@ test("bez internetu: po pierwszej wizycie aplikacja otwiera się i działa offli
   await kontekst.setOffline(true);
   await strona.reload();
   await strona.locator("#ekran-start:not([hidden])").waitFor();
-  for (const zakladka of ["#akademia", "#cwicz", "#stroik", "#metronom", "#postepy", "#start"]) {
+  for (const [zakladka, ekran] of [["#akademia", "#ekran-akademia"], ["#cwicz", "#ekran-cwicz"], ["#stroik", "#ekran-stroik"], ["#metronom", "#ekran-metronom"], ["#postepy", "#ekran-postepy"], ["#start", "#ekran-start"]]) {
     await strona.goto(adres + zakladka);
-    await strona.waitForTimeout(300);
+    await strona.locator(`${ekran}:not([hidden])`).waitFor();
   }
   await strona.goto(`${adres}#cwicz/quiz/nazwa/latwy`);
   await strona.locator(".odpowiedz").first().waitFor();
@@ -135,7 +136,8 @@ test("aktualizacja: nowa wersja na serwerze zastępuje starą pamięć, a stara 
     const k = await caches.keys();
     return k.length === 1 && k[0] === "gryf-00000000aaaaaaaa";
   }, null, { timeout: 30000 });
-  assert.notDeepEqual(przed, ["gryf-00000000aaaaaaaa"]);
+  assert.equal(przed.length, 1);
+  assert.notEqual(przed[0], "gryf-00000000aaaaaaaa", "przed aktualizacją była inna wersja");
   await nowa.locator("#ekran-start:not([hidden])").waitFor();
   assert.deepEqual(bledy, []);
   podmianaSw = null;

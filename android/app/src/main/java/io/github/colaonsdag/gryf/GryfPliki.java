@@ -35,16 +35,26 @@ public class GryfPliki extends Plugin {
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContentResolver pliki = getContext().getContentResolver();
+            Uri plik = null;
             try {
                 ContentValues opis = new ContentValues();
                 opis.put(MediaStore.MediaColumns.DISPLAY_NAME, nazwa);
                 opis.put(MediaStore.MediaColumns.MIME_TYPE, TYP);
                 opis.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                Uri plik = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, opis);
+                plik = pliki.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, opis);
                 if (plik == null) throw new IOException("Nie można utworzyć pliku w Pobranych");
                 zapiszDo(plik, tekst);
                 call.resolve();
             } catch (Exception blad) {
+                // Nie zostawiamy pustego pliku w Pobranych.
+                if (plik != null) {
+                    try {
+                        pliki.delete(plik, null, null);
+                    } catch (Exception ignorowany) {
+                        // trudno: plik zostanie pusty
+                    }
+                }
                 call.reject("Nie udało się zapisać pliku", blad);
             }
             return;
@@ -59,17 +69,22 @@ public class GryfPliki extends Plugin {
     @ActivityCallback
     private void poWyborzeMiejsca(PluginCall call, ActivityResult wynik) {
         if (call == null) return;
-        Intent dane = wynik.getData();
-        Uri plik = dane != null ? dane.getData() : null;
-        if (wynik.getResultCode() != Activity.RESULT_OK || plik == null) {
-            call.reject("Zapis anulowany");
-            return;
-        }
         try {
-            zapiszDo(plik, call.getString("tekst"));
-            call.resolve();
-        } catch (Exception blad) {
-            call.reject("Nie udało się zapisać pliku", blad);
+            Intent dane = wynik.getData();
+            Uri plik = dane != null ? dane.getData() : null;
+            if (wynik.getResultCode() != Activity.RESULT_OK || plik == null) {
+                call.reject("Zapis anulowany");
+                return;
+            }
+            try {
+                zapiszDo(plik, call.getString("tekst"));
+                call.resolve();
+            } catch (Exception blad) {
+                call.reject("Nie udało się zapisać pliku", blad);
+            }
+        } finally {
+            // Zapisane wywołanie (z całą kopią) trafiałoby inaczej do stanu aplikacji przy każdym jej schowaniu.
+            getBridge().releaseCall(call);
         }
     }
 
