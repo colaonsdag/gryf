@@ -99,13 +99,25 @@ function mapaNut(profil, dane) {
   );
 }
 
-function pobierzPlik(nazwa, tekst) {
+// W aplikacji na Androida link „download” nic nie robi (WebView nie pobiera plików),
+// więc zapis robi wtyczka aplikacji (android/.../GryfPliki.java). Zwraca true, gdy plik zapisano.
+async function pobierzPlik(nazwa, tekst) {
+  const wtyczka = globalThis.Capacitor?.Plugins?.GryfPliki;
+  if (wtyczka && typeof wtyczka.zapisz === "function") {
+    try {
+      await wtyczka.zapisz({ nazwa, tekst });
+      return true;
+    } catch {
+      return false;
+    }
+  }
   const url = URL.createObjectURL(new Blob([tekst], { type: "application/json" }));
   const a = el("a", { href: url, download: nazwa });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 
 const nut = (w) => `${w} ${w === 1 ? "nuta" : w % 10 >= 2 && w % 10 <= 4 && (w % 100 < 12 || w % 100 > 14) ? "nuty" : "nut"}`;
@@ -470,9 +482,9 @@ export function ekranPostepy(dane, odswiezWszystko) {
           "button",
           {
             type: "button",
-            onclick: () => {
-              pobierzPlik(`gryf-kopia-${(p.imie || "profil").toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]+/g, "-")}-${dzis}.json`, postep.eksport());
-              toast({ nazwaIkony: "pobierz", tytul: "Kopia zapisana", opis: "Plik jest w pobranych." });
+            onclick: async () => {
+              const zapisano = await pobierzPlik(`gryf-kopia-${(p.imie || "profil").toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]+/g, "-")}-${dzis}.json`, postep.eksport());
+              if (zapisano) toast({ nazwaIkony: "pobierz", tytul: "Kopia zapisana", opis: "Plik jest w pobranych." });
             },
           },
           ikona("pobierz"),

@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { zapiszWav } from "../narzedzia/wav.mjs";
 import { ROZDZIALY } from "../akademia/index.js";
 import { szarpniecie, cisza, sklej } from "./sygnaly.js";
+import { czyStaryTelefon, staryTelefonWKazdymKontekscie } from "./stary-telefon.js";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -57,6 +58,10 @@ test.before(async () => {
   zMikrofonem = await chromium.launch({
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${wavE}`],
   });
+  if (czyStaryTelefon()) {
+    staryTelefonWKazdymKontekscie(przegladarka);
+    staryTelefonWKazdymKontekscie(zMikrofonem);
+  }
 });
 
 test.after(async () => {
@@ -259,6 +264,44 @@ test("runda na komputerze, kopia do pliku i wczytanie jej z powrotem", async () 
   await kontekst.close();
 });
 
+// W aplikacji na Androida WebView nie pobiera plików z linków, więc kopię zapisuje wtyczka GryfPliki.
+test("aplikacja na Androida: „Zapisz kopię” oddaje plik wtyczce, a anulowany zapis nie udaje sukcesu", async () => {
+  const { kontekst, strona, bledy } = await nowaKarta(TELEFON, {
+    przedStartem: () => {
+      window.__zapisy = [];
+      window.__anuluj = false;
+      window.Capacitor = {
+        Plugins: {
+          GryfPliki: {
+            zapisz: (opcje) => (window.__anuluj ? Promise.reject(new Error("Zapis anulowany")) : (window.__zapisy.push(opcje), Promise.resolve())),
+          },
+        },
+      };
+    },
+  });
+  let pobrania = 0;
+  strona.on("download", () => pobrania++);
+  await strona.goto(adres);
+  await przywitaj(strona, "Ola");
+  await strona.goto(`${adres}#postepy/profil`);
+  await strona.getByRole("tab", { name: "Kopia" }).click();
+  await strona.getByRole("button", { name: "Zapisz kopię" }).click();
+  await strona.getByText("Kopia zapisana").waitFor();
+  const zapisy = await strona.evaluate(() => window.__zapisy);
+  assert.equal(zapisy.length, 1);
+  assert.match(zapisy[0].nazwa, /^gryf-kopia-ola-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.equal(JSON.parse(zapisy[0].tekst).profil.imie, "Ola", "w pliku są dane profilu");
+  assert.equal(pobrania, 0, "bez pobierania przez link");
+
+  await strona.locator(".toast").first().waitFor({ state: "detached" });
+  await strona.evaluate(() => (window.__anuluj = true));
+  await strona.getByRole("button", { name: "Zapisz kopię" }).click();
+  await strona.waitForTimeout(500);
+  assert.equal(await strona.getByText("Kopia zapisana").count(), 0, "anulowanie nie pokazuje „Kopia zapisana”");
+  assert.deepEqual(bledy, []);
+  await kontekst.close();
+});
+
 test("motyw Scena zmienia wygląd i zostaje po odświeżeniu", async () => {
   const { kontekst, strona, bledy } = await nowaKarta(TELEFON);
   await strona.goto(adres);
@@ -346,6 +389,7 @@ test("Zagraj nutę: cała runda z mikrofonem grającym gamę, punkty i rekord za
   const wav = join(katalog, "gama.wav");
   zapiszWav(wav, sklej(cisza(0.2), ...[48, 50, 52, 53, 55, 57, 59].map((m) => szarpniecie(m, { sekundy: 0.6 })), cisza(0.2)), 44100);
   const b = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${wav}`] });
+  if (czyStaryTelefon()) staryTelefonWKazdymKontekscie(b);
   const kontekst = await b.newContext({ ...TELEFON, serviceWorkers: "block", permissions: ["microphone"] });
   const strona = await kontekst.newPage();
   const bledy = [];
@@ -377,6 +421,7 @@ async function zMikrofonemGrajacym(probki) {
   const wav = join(katalog, "mikrofon.wav");
   zapiszWav(wav, probki, 44100);
   const b = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${wav}`] });
+  if (czyStaryTelefon()) staryTelefonWKazdymKontekscie(b);
   const kontekst = await b.newContext({ ...TELEFON, serviceWorkers: "block", permissions: ["microphone"] });
   const strona = await kontekst.newPage();
   const bledy = [];

@@ -9,12 +9,19 @@
     "przegladarka": "node testy/przegladarka.mjs",
     "ekrany": "node --test testy/jeden-ekran.mjs",
     "android": "node narzedzia/android.mjs && cap sync android",
-    "ikony-android": "python3 narzedzia/ikony-android.py"
+    "ikony-android": "python3 narzedzia/ikony-android.py",
+    "zgodnosc": "eslint -c narzedzia/zgodnosc.config.mjs --no-config-lookup .",
+    "przegladarka:stary": "GRYF_STARY_TELEFON=1 node testy/przegladarka.mjs",
+    "offline": "node --test testy/offline.mjs",
+    "klikanie": "node --test testy/klikanie.mjs"
   },
   "devDependencies": {
     "@capacitor/android": "9.1.1",
     "@capacitor/app": "9.0.2",
     "@capacitor/cli": "9.1.1",
-    "@capacitor/core": "9.1.1"
+    "@capacitor/core": "9.1.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-compat": "^7.0.2",
+    "globals": "^17.15.0"
   }
 }

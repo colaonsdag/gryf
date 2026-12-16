@@ -1,5 +1,7 @@
 // Start aplikacji: profil i postęp, wygląd, dane, ekrany, router, nagrody.
 
+// Pierwszy: uzupełnia funkcje, których brakuje starszym telefonom, zanim ruszy reszta modułów.
+import "./zgodnosc.js";
 import * as audio from "./audio.js";
 import * as postep from "./postep.js";
 import { sprawdzAktualizacje, ustawPaskiSystemu, zarejestrujSw } from "./telefon.js";

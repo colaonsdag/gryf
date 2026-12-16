@@ -246,8 +246,21 @@ export function konfetti() {
 export function okno({ tytul, tresc = [], przyciski = [{ tekst: "OK", wartosc: true, glowny: true }], nastroj = null }) {
   return new Promise((rozwiaz) => {
     const d = el("dialog", { class: "okno", "aria-labelledby": "okno-tytul" });
+    // iPhone przed iOS 15.4 nie zna okien <dialog>: wtedy okno udaje je samo (tło, środek ekranu, Escape).
+    const natywne = typeof d.showModal === "function";
+    let tlo = null;
+    const naEscape = (e) => {
+      if (e.key === "Escape" || e.key === "Esc") {
+        e.preventDefault();
+        zamknij(null);
+      }
+    };
     const zamknij = (w) => {
-      d.close();
+      if (natywne) d.close();
+      else {
+        document.removeEventListener("keydown", naEscape, true);
+        if (tlo) tlo.remove();
+      }
       d.remove();
       rozwiaz(w);
     };
@@ -269,8 +282,20 @@ export function okno({ tytul, tresc = [], przyciski = [{ tekst: "OK", wartosc: t
       e.preventDefault();
       zamknij(null);
     });
-    document.body.append(d);
-    d.showModal();
+    if (natywne) {
+      document.body.append(d);
+      d.showModal();
+      return;
+    }
+    tlo = el("div", { class: "tlo-okna-zastepczego" });
+    d.classList.add("okno-zastepcze");
+    d.setAttribute("open", "");
+    d.setAttribute("role", "dialog");
+    d.setAttribute("aria-modal", "true");
+    document.body.append(tlo, d);
+    document.addEventListener("keydown", naEscape, true);
+    const pierwszy = d.querySelector("input, button");
+    if (pierwszy) pierwszy.focus();
   });
 }
 

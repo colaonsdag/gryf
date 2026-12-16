@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 import { ROZDZIALY } from "../akademia/index.js";
+import { czyStaryTelefon, staryTelefonWKazdymKontekscie } from "./stary-telefon.js";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -77,6 +78,7 @@ test.before(async () => {
   adres = `http://127.0.0.1:${serwer.address().port}/`;
   // Fałszywy mikrofon (sygnał testowy), żeby ćwiczenia z gitarą też dało się uruchomić.
   przegladarka = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+  if (czyStaryTelefon()) staryTelefonWKazdymKontekscie(przegladarka);
 });
 
 test.after(async () => {
