@@ -52,7 +52,11 @@ export const PRZYCISK_DODAJ = "Zainstaluj Gryfa na telefonie";
 export const INSTRUKCJE = Object.freeze({
   iphone: Object.freeze({
     tytul: "iPhone (Safari)",
-    kroki: Object.freeze(["Stuknij „Udostępnij” (kwadrat ze strzałką w górę).", "Wybierz „Do ekranu początkowego”.", "Stuknij „Dodaj”."]),
+    kroki: Object.freeze([
+      "Stuknij „Udostępnij” (kwadrat ze strzałką w górę). W iOS 26 najpierw stuknij trzy kropki obok paska adresu.",
+      "Wybierz „Do ekranu początkowego”.",
+      "Stuknij „Dodaj”.",
+    ]),
   }),
   android: Object.freeze({
     tytul: "Android (Chrome)",
